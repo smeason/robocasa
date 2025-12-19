@@ -32,8 +32,11 @@ def download_datasets(tasks, ds_types, overwrite=False, dryrun=False):
                     )
                 )
                 continue
-            ds_dir = "/".join(ds_path.split("/")[0:-1])
-            fname = ds_path.split("/")[-1]
+            ds_dir = "\\".join(ds_path.split("\\")[0:-1])
+            fname = ds_path.split("\\")[-1]
+            print("ds_dir", ds_dir)
+            print("fname", fname)
+            print("url", ds_info["url"])
 
             Path(ds_dir).mkdir(parents=True, exist_ok=True)
 

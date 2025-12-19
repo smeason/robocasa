@@ -62,6 +62,7 @@ class FixtureType(IntEnum):
     STOOL = 20
     ISLAND = 21
     COUNTER_NON_CORNER = 22
+    DISHWASHER_CUSTOM = 23
 
 
 class Fixture(MujocoXMLObject):

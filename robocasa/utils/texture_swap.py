@@ -10,6 +10,19 @@ from robosuite.utils.mjcf_utils import find_elements
 
 import robocasa
 
+#### Temp fix
+# # Handle namespace modules
+# try:
+#     robocasa_path = Path(inspect.getfile(robocasa)).parent
+# except TypeError:
+#     # robocasa is a namespace module, use __path__ instead
+#     robocasa_path = Path(robocasa.__path__[0])
+
+# TEXTURES_DIR = (
+#     robocasa_path / "models" / "assets" / "generative_textures"
+# )
+
+# original
 TEXTURES_DIR = (
     Path(inspect.getfile(robocasa)).parent / "models" / "assets" / "generative_textures"
 )

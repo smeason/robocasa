@@ -213,7 +213,7 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
         use_object_obs=True,  # currently unused variable
         reward_scale=1.0,  # currently unused variable
         reward_shaping=False,  # currently unused variables
-        placement_initializer=None,
+        placement_initializer=None, ################################
         has_renderer=False,
         has_offscreen_renderer=True,
         render_camera="robot0_agentview_center",
@@ -237,7 +237,7 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
         style_ids=None,
         scene_split=None,  # unsued, for backwards compatibility
         generative_textures=None,
-        obj_registries=("objaverse",),
+        obj_registries=("objaverse",), ####################################
         obj_instance_split=None,
         use_distractors=False,
         translucent_robot=False,
@@ -386,6 +386,7 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
         # setup fixtures
         self.fixture_cfgs = self.mujoco_arena.get_fixture_cfgs()
         self.fixtures = {cfg["name"]: cfg["model"] for cfg in self.fixture_cfgs}
+        print("FIXTURES: ", self.fixtures)
 
         # setup scene, robots, objects
         self.model = ManipulationTask(
@@ -414,6 +415,7 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
             return
         self.fxtr_placements = fxtr_placements
         # Loop through all objects and reset their positions
+        print("FIXTURE PLACEMENTS", self.fxtr_placements)
         for obj_pos, obj_quat, obj in fxtr_placements.values():
             assert isinstance(obj, Fixture)
             obj.set_pos(obj_pos)
@@ -498,7 +500,7 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
                 cfg["info"] = info
                 self.objects[model.name] = model
                 self.model.merge_objects([model])
-        else:
+        else: # Procedural generation
             self.object_cfgs = self._get_obj_cfgs()
             addl_obj_cfgs = []
             for obj_num, cfg in enumerate(self.object_cfgs):
@@ -564,7 +566,8 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
             mjcf_path = cfg["info"]["mjcf_path"]
             # replace with correct base path
             new_base_path = os.path.join(robocasa.models.assets_root, "objects")
-            new_path = os.path.join(new_base_path, mjcf_path.split("/objects/")[-1])
+            new_path = os.path.normpath(os.path.join(new_base_path, mjcf_path.split("/objects/")[-1]))
+            print("****NEW PATH", new_path)
             obj_groups = new_path
             exclude_obj_groups = None
         else:
@@ -681,7 +684,7 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
 
         return robot_base_pos, robot_base_ori
 
-    def _get_placement_initializer(self, cfg_list, z_offset=0.01):
+    def _get_placement_initializer(self, cfg_list, z_offset=2.0):
 
         """
         Creates a placement initializer for the objects/fixtures based on the specifications in the configurations list
@@ -708,10 +711,15 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
                 mj_obj = self.objects[cfg["name"]]
             else:
                 raise ValueError
-
+            
             placement = cfg.get("placement", None)
             if placement is None:
                 continue
+
+            if placement.get("pos", None) != None and len(placement.get("pos")) == 3:
+                print("length 3")
+                continue
+
             fixture_id = placement.get("fixture", None)
             if fixture_id is not None:
                 # get fixture to place object on
@@ -1038,7 +1046,7 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
         textures = asset.findall("texture")
         all_elements = meshes + textures
 
-        robocasa_path_split = os.path.split(robocasa.__file__)[0].split("/")
+        robocasa_path_split = os.path.split(robocasa.__file__)[0].split("\\")
 
         # replace robocasa-specific asset paths
         for elem in all_elements:
@@ -1046,20 +1054,20 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
             if old_path is None:
                 continue
 
-            old_path_split = old_path.split("/")
+            old_path_split = old_path.split("\\")
             # maybe replace all paths to robosuite assets
             if (
-                ("models/assets/fixtures" in old_path)
-                or ("models/assets/textures" in old_path)
-                or ("models/assets/objects/objaverse" in old_path)
+                ("models\\assets\\fixtures" in old_path)
+                or ("models\\assets\\textures" in old_path)
+                or ("models\\assets\\objects\\objaverse" in old_path)
             ):
-                if "/robosuite/" in old_path:
+                if "\\robosuite\\" in old_path:
                     check_lst = [
                         loc
                         for loc, val in enumerate(old_path_split)
                         if val == "robosuite"
                     ]
-                elif "/robocasa/" in old_path:
+                elif "\\robocasa\\" in old_path:
                     check_lst = [
                         loc
                         for loc, val in enumerate(old_path_split)
@@ -1071,7 +1079,7 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
                 ind = max(check_lst)  # last occurrence index
                 new_path_split = robocasa_path_split + old_path_split[ind + 1 :]
 
-                new_path = "/".join(new_path_split)
+                new_path = "\\".join(new_path_split)
                 elem.set("file", new_path)
 
         # set cameras
@@ -1492,8 +1500,10 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
         Returns:
             Fixture: fixture object
         """
+        # print("KEYS ", self.fixtures.keys())
         # case 1: id refers to fixture object directly
         if isinstance(id, Fixture):
+            print("IS FIXTURE*******")
             return id
         # case 2: id refers to exact name of fixture
         elif id in self.fixtures.keys():
@@ -1579,9 +1589,13 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
         """
         obj_cfg = None
         for cfg in self.object_cfgs:
+            print("cfg i", cfg["name"])
             if cfg["name"] == obj_name:
                 obj_cfg = cfg
                 break
+
+        print("obj_name", obj_name)
+        print("obj_cfg", obj_cfg)
         lang = obj_cfg["info"]["cat"].replace("_", " ")
 
         if not get_preposition:

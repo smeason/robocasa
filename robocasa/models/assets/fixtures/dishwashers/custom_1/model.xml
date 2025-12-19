@@ -1,0 +1,441 @@
+<mujoco model="model">
+  <compiler angle="radian"/>
+  <!--Import meshes and textures-->
+  <asset>
+    <texture name="TX_Dishwasher_BodyDoor_Albedo" type="2d" file="textures/dishwasher_BodyAndDoor_albedo.png"/>
+    <texture name="TX_Dishwasher_BodyDoor_Normal" type="2d" file="textures/dishwasher_BodyAndDoor_normal.png"/>
+
+    <texture name="TX_Dishwasher_Containers_Albedo" type="2d" file="textures/dishwasher_Containers_albedo.png"/>
+    <texture name="TX_Dishwasher_Containers_Normal" type="2d" file="textures/dishwasher_Containers_normal.png"/>
+    <texture name="TX_Dishwasher_Containers_Metallic" type="2d" file="textures/dishwasher_Containers_metallic.png"/>
+
+    <mesh file="dishwasher_body.obj" name="washer_body" scale="0.1 0.1 0.1"/>
+    <mesh file="dishwasher_door.obj" name="washer_door" scale="0.1 0.1 0.1"/>
+    <mesh file="dishwasher_bot_rack.obj" name="washer_bot_rack" scale="0.1 0.1 0.1"/>
+    <mesh file="dishwasher_mid_rack.obj" name="washer_mid_rack" scale="0.1 0.1 0.1"/>
+    <!-- <mesh file="visuals/model_1.obj" name="model_1_vis" scale="1 1 1"/> -->
+    <material name="test_mat" rgba="0.8 0.8 0.8 1" specular="0.5" shininess="0.8"/>
+    <material name="MAT_Dishwasher" 
+              texrepeat="1 1" specular="0.4" shininess="0.3" reflectance="0.1">
+      <layer role="normal" texture="TX_Dishwasher_BodyDoor_Normal"/>
+      <layer role="rgb" texture="TX_Dishwasher_BodyDoor_Albedo"/>
+    </material>
+    <material name="MAT_Dishwasher_Racks" 
+              texrepeat="1 1" specular="0.4" shininess="0.3" reflectance="0.1">
+      <layer role="normal" texture="TX_Dishwasher_Containers_Normal"/>
+      <layer role="rgba" texture="TX_Dishwasher_Containers_Albedo"/>
+      <layer role="metallic" texture="TX_Dishwasher_Containers_Metallic"/>
+    </material>
+  </asset>
+  <!--define default visuals and collision classes-->
+  <default>
+    <default class="visual">
+      <geom conaffinity="0" contype="0" group="1" type="mesh"/>
+    </default>
+    <default class="collision">
+      <geom group="0"/>
+    </default>
+    <default class="collision2">
+      <geom group="0" rgba="0.5 0 0 0.5"/>
+    </default>
+  </default>
+  <!--World body-->
+  <worldbody>
+    <!-- Ground plane -->
+    <!-- <geom name="floor" type="plane" size="5 5 0.1" rgba="0.2 0.3 0.2 1"/> -->
+    <!-- <light pos="0 0 100" dir="0 0 -1" directional="false" diffuse="1 1 1" specular="0.5 0.5 0.5"/> -->
+    <!-- <light pos="100 0 100"/> -->
+    <!--HOW TO FIX MODEL IN SIMULATION - GET BOUNDING BOX FOR 3D MODEL with temp2.py-->
+    <body>
+      <body name="object" euler="0 0 1.5708" pos="0 0 -4.186727">
+      <!-- <body name="object" quat="0 0 0.70710678 0.70710678"> -->
+        <!-- exterior bounding box points -->
+        <site rgba="0 0 0 1" size="0.01" pos="-3.4122152 -3.0062163 0" name="ext_p0"/> <!--origin point-->
+        <site rgba="1 0 0 1" size="0.01" pos="2.588814 0.0 0" name="ext_px"/>
+        <site rgba="0 1 0 1" size="0.01" pos="0.0 3.008279 0" name="ext_py"/>
+        <site rgba="0 0 1 1" size="0.01" pos="0.0 0.0 8.34" name="ext_pz"/>
+        <!-- interior bounding box points -->
+        <site rgba="0.5 0.5 0.5 1"  size="0.01"        pos="-3.4122152 -3.0062163 0.2"  name="int_p0"/>
+        <site rgba="0 1 1 1"        size="0.01"        pos="2.588814 0.0 0"  name="int_px"/>
+        <site rgba="1 1 0 1"        size="0.01"        pos="0.0 3.008279 0"  name="int_py"/>
+        <site rgba="1 0 1 1"        size="0.01"        pos="0.0 0.0 8.30"  name="int_pz"/>
+        <!-- exterior bounding box points
+        <site rgba="0 0 0 1" size="0.01" pos="0.0 0.0 -0.5" name="ext_p0"/> origin point
+        <site rgba="1 0 0 1" size="0.01" pos="3.0 0.0 -0.5" name="ext_px"/>
+        <site rgba="0 1 0 1" size="0.01" pos="0.0 3.0 -0.5" name="ext_py"/>
+        <site rgba="0 0 1 1" size="0.01" pos="0.0 0.0 7.0" name="ext_pz"/>
+        
+        <site rgba="0.5 0.5 0.5 1" size="0.01"  pos="0.0 0.0 -0.5" name="int_p0"/>
+        <site rgba="0 1 1 1" size="0.01"        pos="3.0 0.0 -0.5" name="int_px"/>
+        <site rgba="1 1 0 1" size="0.01"        pos="0.0 3.0 -0.5" name="int_py"/>
+        <site rgba="1 0 1 1" size="0.01"        pos="0.0 0.0 7.0" name="int_pz"/>-->
+        <!-- <site name="spot1" pos="0 0 0" size="0.1 0.1 0.1" rgba="1 0 0 1" type="sphere" class="visual"/>
+        <site name="spot2" pos="0 0.5 0" size="0.1 0.1 0.1" rgba="1 0 0 1" type="sphere" class="visual"/>
+        <site name="spot3" pos="0.5 0 0" size="0.1 0.1 0.1" rgba="1 0 0 1" type="sphere" class="visual"/>
+        <site name="spot4" pos="0.5 0.5 0" size="0.1 0.1 0.1" rgba="1 0 0 1" type="sphere" class="visual"/> -->
+        
+        <body name="body" pos="0 0 0">
+          <geom type="mesh" mesh="washer_body" material="MAT_Dishwasher" class="visual"/>
+          <!-- top of dishwasher -->
+          <geom class="collision" type="box" pos="0 0 7.89" size="2.95 3 0.163" rgba="0.8 0.5 0.5 1"/>
+          <!-- top of dishwasher on inside -->
+          <geom class="collision" type="box" pos="0.07 0 7.63" size="2.65 2.95 0.06" rgba="0.5 0.8 0.5 1"/>
+          <!-- <geom type="mesh" mesh="washer_bot_rack" material="MAT_Dishwasher_Racks"/> -->
+          <!-- <geom type="mesh" mesh="washer_mid_rack" material="MAT_Dishwasher_Racks"/> -->
+          <!-- <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" mesh="model_0_vis" class="visual"/> -->
+          <!-- <geom solimp="0.998 0.998 0.001" solref="0.001 1" density="100" friction="0.95 0.3 0.1" type="mesh" mesh="model_1_vis" material="TX_Dishwasher_1_1.001" class="visual"/> -->
+          <!-- <geom type="box" pos="0 0.035 0" size="0.35829145728643214 0.395 0.5"/> -->
+        </body>
+        <!-- range 4.75  pos="-2 2 3-->
+        <!-- <body name="bot_rack" pos="0 0 0"> 
+          <joint name="bot_rack_slide" type="slide" axis="-1 0 0" damping="2" frictionloss="1" range="0 4.75" ref="0" armature=".01"/>
+          <geom type="mesh" mesh="washer_bot_rack" material="MAT_Dishwasher_Racks" mass="0.5" class="visual"/>
+
+          <geom name="outer_container" type="box" pos="-2.40 0 2.8" size="0.04 2.32 0.71"  class="collision2"/>
+          <geom type="box"  pos="2.05 0 2.8" size="0.04 2.32 0.71"  class="collision2"/>
+          <geom type="box" pos="0 -2.40 3.15" size="2.12 0.04 1.25"  class="collision2"/>
+          <geom type="box"  pos="0 2.40 3.15" size="2.12 0.04 1.25"  class="collision2"/>
+
+
+          <geom type="cylinder" pos="0.0 0.0 2.14" euler="0 1.5708 0" size="0.02 2.12" class="collision2"/> -->
+          
+          <!-- LEFT SIDE GEOMETRY -->
+          <!-- <geom type="box" pos="-0.14 0.32 2.14" size="2.12 0.02 0.02"  class="collision2"/>
+          <geom type="box" pos="-0.14 0.69 2.14" size="2.12 0.02 0.02"  class="collision2"/>
+          <geom type="box" pos="-0.14 1.25 2.14" size="2.12 0.02 0.02"  class="collision2"/>
+          <geom type="box" pos="-0.14 1.99 2.14" size="2.12 0.02 0.02"  class="collision2"/> -->
+
+          <!--large slant left side-->
+          <!-- <geom type="capsule" pos="0.00 1.13 2.5" euler="-0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="0.20 1.13 2.5" euler="-0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="0.53 1.13 2.5" euler="-0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="0.71 1.13 2.5" euler="-0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="1.031 1.13 2.5" euler="-0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="1.206 1.13 2.5" euler="-0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="1.57 1.13 2.5" euler="-0.65 0 0" size="0.014 0.34"  class="collision2"/>
+
+          <geom type="capsule" pos="-0.35 1.13 2.5" euler="-0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="-0.55 1.13 2.5" euler="-0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="-0.873 1.13 2.5" euler="-0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="-1.065 1.13 2.5" euler="-0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="-1.37 1.13 2.5" euler="-0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="-1.556 1.13 2.5" euler="-0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="-1.915 1.13 2.5" euler="-0.65 0 0" size="0.014 0.34"  class="collision2"/> -->
+
+          <!--large slant 2 left side-->
+          <!-- <geom type="capsule"  pos="0.00 1.4 2.45"  euler="0.1 0 0" size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule"  pos="0.20 1.4 2.45"  euler="0.1 0 0" size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule"  pos="0.53 1.4 2.45"  euler="0.1 0 0" size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule"  pos="0.71 1.4 2.45"  euler="0.1 0 0" size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule" pos="1.031 1.4 2.45"  euler="0.1 0 0"  size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule" pos="1.206 1.4 2.45"  euler="0.1 0 0"  size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule"  pos="1.57 1.4 2.45"  euler="0.1 0 0" size="0.014 0.32"  class="collision2"/>
+
+          <geom type="capsule"  pos="-0.35 1.4 2.45" euler="0.1 0 0" size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule"  pos="-0.55 1.4 2.45" euler="0.1 0 0" size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule" pos="-0.873 1.4 2.45" euler="0.1 0 0"  size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule" pos="-1.065 1.4 2.45" euler="0.1 0 0"  size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule"  pos="-1.37 1.4 2.45" euler="0.1 0 0" size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule" pos="-1.556 1.4 2.45" euler="0.1 0 0"  size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule" pos="-1.915 1.4 2.45" euler="0.1 0 0"  size="0.014 0.32"  class="collision2"/> -->
+
+           <!--edge slant 1 left side-->
+          <!-- <geom type="capsule"  pos="0.00 1.9 2.25"  euler="-0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="0.20 1.9 2.25"  euler="-0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="0.53 1.9 2.25"  euler="-0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="0.71 1.9 2.25"  euler="-0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="1.031 1.9 2.25"  euler="-0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="1.206 1.9 2.25"  euler="-0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="1.57 1.9 2.25"  euler="-0.98 0 0" size="0.014 0.22"  class="collision2"/>
+
+          <geom type="capsule"  pos="-0.35 1.9 2.25" euler="-0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="-0.55 1.9 2.25" euler="-0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-0.873 1.9 2.25" euler="-0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-1.065 1.9 2.25" euler="-0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="-1.37 1.9 2.25" euler="-0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-1.556 1.9 2.25" euler="-0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-1.915 1.9 2.25" euler="-0.98 0 0" size="0.014 0.22"  class="collision2"/> -->
+
+          <!--small slant left side-->
+          <!-- <geom type="capsule"  pos="0.01 0.56 2.3" euler="-0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="0.20 0.56 2.3" euler="-0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="0.53 0.56 2.3" euler="-0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="0.71 0.56 2.3" euler="-0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="1.031 0.56 2.3" euler="-0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="1.206 0.56 2.3" euler="-0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="1.57 0.56 2.3" euler="-0.84 0 0" size="0.014 0.22"  class="collision2"/>
+
+          <geom type="capsule"  pos="-0.35 0.56 2.3" euler="-0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="-0.55 0.56 2.3" euler="-0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-0.873 0.56 2.3" euler="-0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-1.065 0.56 2.3" euler="-0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="-1.37 0.56 2.3" euler="-0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-1.556 0.56 2.3" euler="-0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-1.915 0.56 2.3" euler="-0.84 0 0" size="0.014 0.22"  class="collision2"/> -->
+
+          <!--small slant 2 left side-->
+          <!-- <geom type="capsule"  pos="0.01 0.80 2.32" euler="0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule"  pos="0.20 0.80 2.32" euler="0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule"  pos="0.53 0.80 2.32" euler="0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule"  pos="0.71 0.80 2.32" euler="0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule" pos="1.031 0.80 2.32" euler="0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule" pos="1.206 0.80 2.32" euler="0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule"  pos="1.57 0.80 2.32" euler="0.7 0 0" size="0.014 0.14"  class="collision2"/>
+
+          <geom type="capsule"  pos="-0.35 0.80 2.32" euler="0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule"  pos="-0.55 0.80 2.32" euler="0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule" pos="-0.873 0.80 2.32" euler="0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule" pos="-1.065 0.80 2.32" euler="0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule"  pos="-1.37 0.80 2.32" euler="0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule" pos="-1.556 0.80 2.32" euler="0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule" pos="-1.915 0.80 2.32" euler="0.7 0 0" size="0.014 0.14"  class="collision2"/> -->
+
+          <!--HORIZONTAL GEOMETRY -->
+          <!-- <geom type="box" pos="0.365 0.0 2.17" size="0.025 2.45 0.025"  class="collision2"/>
+          <geom type="box" pos="0.865 0.0 2.17" size="0.025 2.45 0.025"  class="collision2"/>
+          <geom type="box" pos="1.360 0.0 2.17" size="0.025 2.45 0.025"  class="collision2"/>
+          <geom type="box" pos="-0.71 0.0 2.17" size="0.025 2.45 0.025"  class="collision2"/>
+          <geom type="box" pos="-1.21 0.0 2.17" size="0.025 2.45 0.025"  class="collision2"/>
+          <geom type="box" pos="-1.71 0.0 2.17" size="0.025 2.45 0.025"  class="collision2"/> -->
+
+          <!-- RIGHT SIDE GEOMETRY -->
+          <!-- <geom type="box" pos="-0.14 0.32 2.14" size="2.12 0.02 0.02"  class="collision2"/>
+          <geom type="box" pos="-0.14 0.69 2.14" size="2.12 0.02 0.02"  class="collision2"/>
+          <geom type="box" pos="-0.14 1.25 2.14" size="2.12 0.02 0.02"  class="collision2"/>
+          <geom type="box" pos="-0.14 1.99 2.14" size="2.12 0.02 0.02"  class="collision2"/> -->
+
+          <!--large slant right side-->
+          <!-- <geom type="capsule"  pos="0.00 -1.13 2.5" euler="0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule"  pos="0.20 -1.13 2.5" euler="0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule"  pos="0.53 -1.13 2.5" euler="0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule"  pos="0.71 -1.13 2.5" euler="0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="1.031 -1.13 2.5" euler="0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="1.206 -1.13 2.5" euler="0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule"  pos="1.57 -1.13 2.5" euler="0.65 0 0" size="0.014 0.34"  class="collision2"/>
+
+          <geom type="capsule"  pos="-0.35 -1.13 2.5" euler="0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule"  pos="-0.55 -1.13 2.5" euler="0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="-0.873 -1.13 2.5" euler="0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="-1.065 -1.13 2.5" euler="0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule"  pos="-1.37 -1.13 2.5" euler="0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="-1.556 -1.13 2.5" euler="0.65 0 0" size="0.014 0.34"  class="collision2"/>
+          <geom type="capsule" pos="-1.915 -1.13 2.5" euler="0.65 0 0" size="0.014 0.34"  class="collision2"/> -->
+
+          <!--large slant 2 right side-->
+          <!-- <geom type="capsule"  pos="0.00 -1.4 2.45"  euler="-0.1 0 0" size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule"  pos="0.20 -1.4 2.45"  euler="-0.1 0 0" size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule"  pos="0.53 -1.4 2.45"  euler="-0.1 0 0" size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule"  pos="0.71 -1.4 2.45"  euler="-0.1 0 0" size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule" pos="1.031 -1.4 2.45"  euler="-0.1 0 0"  size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule" pos="1.206 -1.4 2.45"  euler="-0.1 0 0"  size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule"  pos="1.57 -1.4 2.45"  euler="-0.1 0 0" size="0.014 0.32"  class="collision2"/>
+
+          <geom type="capsule"  pos="-0.35 -1.4 2.45" euler="-0.1 0 0" size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule"  pos="-0.55 -1.4 2.45" euler="-0.1 0 0" size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule" pos="-0.873 -1.4 2.45" euler="-0.1 0 0"  size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule" pos="-1.065 -1.4 2.45" euler="-0.1 0 0"  size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule"  pos="-1.37 -1.4 2.45" euler="-0.1 0 0" size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule" pos="-1.556 -1.4 2.45" euler="-0.1 0 0"  size="0.014 0.32"  class="collision2"/>
+          <geom type="capsule" pos="-1.915 -1.4 2.45" euler="-0.1 0 0"  size="0.014 0.32"  class="collision2"/> -->
+
+           <!--edge slant 1 right side-->
+          <!-- <geom type="capsule"  pos="0.00 -1.9 2.25"  euler="0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="0.20 -1.9 2.25"  euler="0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="0.53 -1.9 2.25"  euler="0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="0.71 -1.9 2.25"  euler="0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="1.031 -1.9 2.25"  euler="0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="1.206 -1.9 2.25"  euler="0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="1.57 -1.9 2.25"  euler="0.98 0 0" size="0.014 0.22"  class="collision2"/>
+
+          <geom type="capsule"  pos="-0.35 -1.9 2.25" euler="0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="-0.55 -1.9 2.25" euler="0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-0.873 -1.9 2.25" euler="0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-1.065 -1.9 2.25" euler="0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="-1.37 -1.9 2.25" euler="0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-1.556 -1.9 2.25" euler="0.98 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-1.915 -1.9 2.25" euler="0.98 0 0" size="0.014 0.22"  class="collision2"/> -->
+
+          <!--small slant left side-->
+          <!-- <geom type="capsule"  pos="0.01 -0.56 2.3" euler="0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="0.20 -0.56 2.3" euler="0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="0.53 -0.56 2.3" euler="0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="0.71 -0.56 2.3" euler="0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="1.031 -0.56 2.3" euler="0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="1.206 -0.56 2.3" euler="0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="1.57 -0.56 2.3" euler="0.84 0 0" size="0.014 0.22"  class="collision2"/>
+
+          <geom type="capsule"  pos="-0.35 -0.56 2.3" euler="0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="-0.55 -0.56 2.3" euler="0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-0.873 -0.56 2.3" euler="0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-1.065 -0.56 2.3" euler="0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule"  pos="-1.37 -0.56 2.3" euler="0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-1.556 -0.56 2.3" euler="0.84 0 0" size="0.014 0.22"  class="collision2"/>
+          <geom type="capsule" pos="-1.915 -0.56 2.3" euler="0.84 0 0" size="0.014 0.22"  class="collision2"/> -->
+
+          <!--small slant 2 left side-->
+          <!-- <geom type="capsule"  pos="0.01 -0.80 2.32" euler="-0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule"  pos="0.20 -0.80 2.32" euler="-0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule"  pos="0.53 -0.80 2.32" euler="-0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule"  pos="0.71 -0.80 2.32" euler="-0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule" pos="1.031 -0.80 2.32" euler="-0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule" pos="1.206 -0.80 2.32" euler="-0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule"  pos="1.57 -0.80 2.32" euler="-0.7 0 0" size="0.014 0.14"  class="collision2"/>
+
+          <geom type="capsule"  pos="-0.35 -0.80 2.32" euler="-0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule"  pos="-0.55 -0.80 2.32" euler="-0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule" pos="-0.873 -0.80 2.32" euler="-0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule" pos="-1.065 -0.80 2.32" euler="-0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule"  pos="-1.37 -0.80 2.32" euler="-0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule" pos="-1.556 -0.80 2.32" euler="-0.7 0 0" size="0.014 0.14"  class="collision2"/>
+          <geom type="capsule" pos="-1.915 -0.80 2.32" euler="-0.7 0 0" size="0.014 0.14"  class="collision2"/>
+        
+          <geom name="bot_rack_spot_l1" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1" pos="-1.73 0.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_l2" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1" pos="-1.21 0.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_l3" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1" pos="-0.71 0.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_l4" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1"  pos="0.36 0.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_l5" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1"  pos="0.87 0.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_l6" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1"  pos="1.39 0.87 2.5" class="visual"/>
+
+          <geom name="bot_rack_spot_ll1" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1" pos="-1.73 1.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_ll2" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1" pos="-1.21 1.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_ll3" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1" pos="-0.71 1.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_ll4" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1"  pos="0.36 1.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_ll5" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1"  pos="0.87 1.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_ll6" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1"  pos="1.39 1.87 2.5" class="visual"/>
+        
+          <geom name="bot_rack_spot_r1" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1" pos="-1.73 -0.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_r2" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1" pos="-1.21 -0.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_r3" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1" pos="-0.71 -0.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_r4" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1"  pos="0.36 -0.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_r5" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1"  pos="0.87 -0.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_r6" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1"  pos="1.39 -0.87 2.5" class="visual"/>
+
+          <geom name="bot_rack_spot_rr1" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1" pos="-1.73 -1.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_rr2" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1" pos="-1.21 -1.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_rr3" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1" pos="-0.71 -1.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_rr4" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1"  pos="0.36 -1.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_rr5" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1"  pos="0.87 -1.87 2.5" class="visual"/>
+          <geom name="bot_rack_spot_rr6" type="sphere" rgba="0.2 0 1 1" size="0.1 0.1 0.1"  pos="1.39 -1.87 2.5" class="visual"/>
+        
+        </body> -->
+
+        <!-- range 4.75  pos="-2 2 6"-->
+        <body name="mid_rack" pos="0 0 0"> 
+          <joint name="mid_rack_slide" type="slide" axis="-1 0 0" damping="2" frictionloss="1" range="0 4.75" ref="0" armature=".01"/>
+          <geom type="mesh" mesh="washer_mid_rack" material="MAT_Dishwasher_Racks" mass="0.5" class="visual"/>
+          <!-- <geom type="mesh" mesh="washer_mid_rack" material="MAT_Dishwasher_Racks" mass="0.5" class="collision2"/> -->
+
+          <!--HORIZONTAL GEOMETRY -->
+          <!-- <geom type="box" pos="0.365 0.0 5.2" size="0.025 2.45 0.025"  class="collision2"/> -->
+          <!-- <geom type="box" pos="0.865 0.0 5.3" size="0.025 2.45 0.025"  class="collision2"/> -->
+          <!-- <geom type="box" pos="1.360 0.0 5.4" size="0.025 2.45 0.025"  class="collision2"/> -->
+          <!-- <geom type="box" pos="-0.71 0.0 5.5" size="0.025 2.45 0.025"  class="collision2"/> -->
+          <!-- <geom type="box" pos="-1.21 0.0 5.6" size="0.025 2.45 0.025"  class="collision2"/> -->
+          <!-- <geom type="box" pos="-1.71 0.0 5.6" size="0.025 2.45 0.025"  class="collision2"/> -->
+
+          <geom name="mid_rack_floor_middle" type="box" pos="0.0 0.0 5.38" size="2.25 0.67 0.04"  class="collision2"/>
+          <geom name="mid_rack_floor_L" type="box" pos="0.0 1.4 5.35" size="2.25 0.8 0.04" euler="-0.13 0 0" class="collision2"/>
+          <geom name="mid_rack_floor_R" type="box" pos="0.0 -1.4 5.35" size="2.25 0.8 0.04" euler="0.13 0 0" class="collision2"/>
+
+          <geom name="mid_rack_wall_L" type="box" pos="-0.1 2.26 5.75" size="2.25 0.03 0.55"  class="collision2"/>
+          <geom name="mid_rack_wall_R" type="box" pos="-0.1 -2.26 5.75" size="2.25 0.03 0.55" class="collision2"/>
+
+          <geom name="mid_rack_wall_FrontUpperLeft" 
+                type="box" pos="-2.39 1.41 6.25" size="0.04 0.76 0.27" class="collision2"/>
+          <geom name="mid_rack_wall_FrontUpperRight" 
+                type="box" pos="-2.39 -1.41 6.25" size="0.04 0.76 0.27" class="collision2"/>
+          <geom name="mid_rack_wall_Front" type="box" pos="-2.28 0 5.65" size="0.03 2.45 0.33" euler="0 -0.3 0" class="collision2"/>
+          <geom name="mid_rack_wall_Back"  type="box"  pos="1.96 0 5.65" size="0.03 2.45 0.33" euler="0 0.31 0" class="collision2"/>
+          <geom name="mid_rack_wall_BackUpper" type="box" pos="2.07 0 6.25" size="0.03 2.45 0.25" class="collision2"/>
+
+          <geom name="mid_rack_wall_L_lip" type="box"  pos="-0.1 2.36 6.39" size="2.2 0.03 0.13" euler="-0.55 0 0" class="collision2"/>
+          <geom name="mid_rack_wall_R_lip" type="box" pos="-0.1 -2.36 6.39" size="2.2 0.03 0.13" euler="0.55 0 0" class="collision2"/>
+
+          <geom name="mid_rack_stick_L" 
+                type="box"  pos="0.17 0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="0.47 0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="0.77 0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="1.07 0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="1.37 0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="1.66 0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-0.49 0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-0.79 0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.09 0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.39 0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.69 0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.98 0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+
+          <geom name="mid_rack_stick_LL" 
+                type="box"  pos="0.17 1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="0.47 1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="0.77 1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="1.07 1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="1.37 1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="1.66 1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-0.49 1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-0.79 1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.09 1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.39 1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.69 1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.98 1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+
+          <geom name="mid_rack_stick_R" 
+                type="box"  pos="0.17 -0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="0.47 -0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="0.77 -0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="1.07 -0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="1.37 -0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="1.66 -0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-0.49 -0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-0.79 -0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.09 -0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.39 -0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.69 -0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.98 -0.64 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+
+          <geom name="mid_rack_stick_RR" 
+                type="box"  pos="0.17 -1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="0.47 -1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="0.77 -1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="1.07 -1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="1.37 -1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box"  pos="1.66 -1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-0.49 -1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-0.79 -1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.09 -1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.39 -1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.69 -1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+          <geom type="box" pos="-1.98 -1.395 5.61" size="0.02 0.02 0.32"  class="collision2"/>
+
+          <geom name="mid_rack_spot_l1" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1" pos="-1.84 0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_l2" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1" pos="-1.54 0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_l3" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1" pos="-1.24 0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_l4" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1" pos="-0.94 0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_l5" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1" pos="-0.64 0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_l6" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1"  pos="0.32 0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_l7" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1"  pos="0.62 0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_l8" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1"  pos="0.92 0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_l9" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1"  pos="1.22 0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_l10" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1" pos="1.52 0.63 6.0" class="visual"/>
+
+          <geom name="mid_rack_spot_r1" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1" pos="-1.84 -0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_r2" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1" pos="-1.54 -0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_r3" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1" pos="-1.24 -0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_r4" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1" pos="-0.94 -0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_r5" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1" pos="-0.64 -0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_r6" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1"  pos="0.32 -0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_r7" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1"  pos="0.62 -0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_r8" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1"  pos="0.92 -0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_r9" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1"  pos="1.22 -0.63 6.0" class="visual"/>
+          <geom name="mid_rack_spot_r10" type="sphere" rgba="1 0 0 1" size="0.1 0.1 0.1" pos="1.52 -0.63 6.0" class="visual"/>
+        </body>
+        <!-- friction loss 0.5-->
+        <!-- <body name="door" pos="0 0 0"> 
+          <joint name="door_hinge" type="hinge" pos="-2.78 2 1.4" axis="0 -1 0" stiffness="37" damping="10" frictionloss="0.5" range="0 1.57" ref="1.0" springref="0" armature=".01"/>
+          <geom type="mesh" mesh="washer_door" material="MAT_Dishwasher" mass="2" class="visual"/>
+          <geom class="collision" type="box" pos="-2.75 0 4.25" size="0.16 3 3.45" rgba="0.5 0.5 0.5 1" mass="2"/>
+        </body> -->
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

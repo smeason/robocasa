@@ -6,6 +6,7 @@ from robosuite.utils.mjcf_utils import string_to_array as s2a
 from robocasa.models.scenes.scene_registry import get_layout_path, get_style_path
 from robocasa.models.scenes.scene_utils import *
 from robocasa.models.fixtures import *
+from robocasa.models.fixtures import Window, FramedWindow
 
 # fixture string to class
 FIXTURES = dict(
@@ -24,6 +25,7 @@ FIXTURES = dict(
     sink=Sink,
     fridge=Fridge,
     dishwasher=Dishwasher,
+    dishwasher_custom=DishwasherCustom,
     wall=Wall,
     floor=Floor,
     box=Box,

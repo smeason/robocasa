@@ -253,6 +253,12 @@ from robocasa.environments.kitchen.single_stage.kitchen_coffee import (
     CoffeeServeMug,
     CoffeeSetupMug,
 )
+
+from robocasa.environments.kitchen.single_stage.kitchen_dishwasher import (
+    DishwasherPick,
+    DishwasherPlace,
+)
+
 from robocasa.environments.kitchen.single_stage.kitchen_doors import (
     CloseDoor,
     CloseDoubleDoor,

@@ -240,6 +240,7 @@ def reset_to(env, state):
         # that is only a "soft" reset that doesn't actually reload the model.
         env.reset()
         robosuite_version_id = int(robosuite.__version__.split(".")[1])
+        # print("***robosuite version id", robosuite_version_id)
         if robosuite_version_id <= 3:
             from robosuite.utils.mjcf_utils import postprocess_model_xml
 
@@ -247,6 +248,7 @@ def reset_to(env, state):
         else:
             # v1.4 and above use the class-based edit_model_xml function
             xml = env.edit_model_xml(state["model"])
+        # print("*****XML", xml)
 
         env.reset_from_xml_string(xml)
         env.sim.reset()
@@ -379,6 +381,11 @@ def playback_dataset(args):
         states = f["data/{}/states".format(ep)][()]
         initial_state = dict(states=states[0])
         initial_state["model"] = f["data/{}".format(ep)].attrs["model_file"]
+        print("INITIAL STATE", initial_state["model"])
+        initial_state["model"] = initial_state["model"].replace("/home/abhiram03/Desktop/robocasa/robocasa-dev/", "D:/squamson/machine_learning_workspace/thesis/robocasa/")
+        initial_state["model"] = initial_state["model"].replace("/Users/aaronlo/Desktop/rpl3/robocasa-dev/", "D:/squamson/machine_learning_workspace/thesis/robocasa/")
+        print("INITIAL STATE REPLACED", initial_state["model"])
+
         initial_state["ep_meta"] = f["data/{}".format(ep)].attrs.get("ep_meta", None)
 
         if args.extend_states:

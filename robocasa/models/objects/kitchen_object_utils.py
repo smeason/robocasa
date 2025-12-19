@@ -92,7 +92,7 @@ class ObjCat:
 
         if model_folders is None:
             subf = "aigen_objs" if self.aigen_cat else "objaverse"
-            model_folders = ["{}/{}".format(subf, name)]
+            model_folders = ["{}\\{}".format(subf, name)]
         cat_mjcf_paths = []
         for folder in model_folders:
             cat_path = os.path.join(BASE_ASSET_ZOO_PATH, folder)
@@ -101,7 +101,7 @@ class ObjCat:
                     model_name = os.path.basename(root)
                     if model_name in self.exclude:
                         continue
-                    cat_mjcf_paths.append(os.path.join(root, "model.xml"))
+                    cat_mjcf_paths.append(os.path.normpath(os.path.join(root, "model.xml")))
         self.mjcf_paths = sorted(cat_mjcf_paths)
 
     def get_mjcf_kwargs(self):
@@ -221,6 +221,7 @@ def sample_kitchen_object(
 
         # check if object size is within bounds
         mjcf_path = info["mjcf_path"]
+        print("DEBUG: MJCF path", mjcf_path)
         tree = ET.parse(mjcf_path)
         root = tree.getroot()
         bottom = string_to_array(
@@ -310,8 +311,11 @@ def sample_kitchen_object_helper(
         mjcf_kwargs = dict()
         cat = None
         obj_found = False
+        # print("DEBUG OBJ_CATEGORIES", OBJ_CATEGORIES)
         for cand_cat in OBJ_CATEGORIES:
             for reg in obj_registries:
+                print("cand_cat", cand_cat, "    reg", reg)
+                print("obj_cat mjcf_path", OBJ_CATEGORIES[cand_cat][reg].mjcf_paths[0], "   mjcf path", mjcf_path)
                 if (
                     reg in OBJ_CATEGORIES[cand_cat]
                     and mjcf_path in OBJ_CATEGORIES[cand_cat][reg].mjcf_paths

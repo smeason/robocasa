@@ -85,6 +85,13 @@ class MJCFObject(MujocoXMLObject):
         path = os.path.split(robosuite.__file__)[0]
         path_split = path.split("/")
 
+        #### Temp fix
+        # # Handle namespace modules
+        # try:
+        #     path = os.path.split(robosuite.__file__)[0]
+        # except (TypeError, AttributeError):
+        #     path = robosuite.__path__[0]
+
         # replace mesh and texture file paths
         tree = ET.fromstring(xml_str)
         root = tree

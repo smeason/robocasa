@@ -14,11 +14,11 @@ OBJ_CATEGORIES = dict(
         cookable=False,
         freezable=False,
         aigen=dict(
-            model_folders=["aigen_objs/alcohol"],
+            model_folders=["aigen_objs\\alcohol"],
             scale=1.50,
         ),
         objaverse=dict(
-            model_folders=["objaverse/alcohol"],
+            model_folders=["objaverse\\alcohol"],
             scale=1.35,
         ),
     ),
@@ -453,11 +453,11 @@ OBJ_CATEGORIES = dict(
         freezable=False,
         aigen=dict(
             scale=1.35,
-            model_folders=["aigen_objs/condiment"],
+            model_folders=["aigen_objs\\condiment"],
         ),
         objaverse=dict(
             scale=1.05,
-            model_folders=["objaverse/condiment"],
+            model_folders=["objaverse\\condiment"],
         ),
     ),
     corn=dict(
@@ -691,7 +691,7 @@ OBJ_CATEGORIES = dict(
         freezable=False,
         objaverse=dict(
             scale=1.35,
-            model_folders=["objaverse/kettle"],
+            model_folders=["objaverse\\kettle"],
             exclude=[
                 f"kettle_{i}"
                 for i in range(29)
@@ -700,7 +700,7 @@ OBJ_CATEGORIES = dict(
         ),
         aigen=dict(
             scale=1.5,
-            model_folders=["aigen_objs/kettle"],
+            model_folders=["aigen_objs\\kettle"],
             exclude=[f"kettle_{i}" for i in range(11) if i not in [0, 2, 6, 9, 10, 11]],
         ),
     ),
@@ -713,7 +713,7 @@ OBJ_CATEGORIES = dict(
         freezable=False,
         objaverse=dict(
             scale=1.35,
-            model_folders=["objaverse/kettle"],
+            model_folders=["objaverse\\kettle"],
             exclude=[
                 f"kettle_{i}"
                 for i in range(29)
@@ -722,7 +722,7 @@ OBJ_CATEGORIES = dict(
         ),
         aigen=dict(
             scale=1.5,
-            model_folders=["aigen_objs/kettle"],
+            model_folders=["aigen_objs\\kettle"],
             exclude=[f"kettle_{i}" for i in range(11) if i in [0, 2, 6, 9, 10, 11]],
         ),
     ),
@@ -916,7 +916,7 @@ OBJ_CATEGORIES = dict(
             scale=2.25,
         ),
         objaverse=dict(
-            model_folders=["objaverse/pan"],
+            model_folders=["objaverse\\pan"],
             scale=1.70,
             exclude=list(
                 set([f"pan_{i}" for i in range(25)])
@@ -1374,7 +1374,7 @@ OBJ_CATEGORIES = dict(
     peanut_butter=dict(
         aigen=dict(
             scale=1.25,
-            model_folders=["aigen_objs/peanut_butter_jar"],
+            model_folders=["aigen_objs\\peanut_butter_jar"],
         ),
         graspable=True,
         washable=False,

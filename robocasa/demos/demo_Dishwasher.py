@@ -1,0 +1,207 @@
+import argparse
+import json
+import time
+from collections import OrderedDict
+
+import numpy as np
+import robosuite
+from robosuite.controllers import load_composite_controller_config
+from robosuite.wrappers import VisualizationWrapper
+from termcolor import colored
+
+from robocasa.models.scenes.scene_registry import LayoutType, StyleType
+from robocasa.scripts.collect_demos import collect_human_trajectory
+
+
+def choose_option(
+    options, option_name, show_keys=False, default=None, default_message=None
+):
+    """
+    Prints out environment options, and returns the selected env_name choice
+
+    Returns:
+        str: Chosen environment name
+    """
+    # get the list of all tasks
+
+    if default is None:
+        default = options[0]
+
+    if default_message is None:
+        default_message = default
+
+    # Select environment to run
+    print("{}s:".format(option_name.capitalize()))
+
+    for i, (k, v) in enumerate(options.items()):
+        if show_keys:
+            print("[{}] {}: {}".format(i, k, v))
+        else:
+            print("[{}] {}".format(i, v))
+    print()
+    try:
+        s = input(
+            "Choose an option 0 to {}, or any other key for default ({}): ".format(
+                len(options) - 1,
+                default_message,
+            )
+        )
+        # parse input into a number within range
+        k = min(max(int(s), 0), len(options) - 1)
+        choice = list(options.keys())[k]
+    except:
+        if default is None:
+            choice = options[0]
+        else:
+            choice = default
+        print("Use {} by default.\n".format(choice))
+
+    # Return the chosen environment name
+    return choice
+
+
+if __name__ == "__main__":
+    # Arguments
+    parser = argparse.ArgumentParser()
+    # parser.add_argument("--task", type=str, default="PnPCounterToCab", help="task")
+    parser.add_argument("--layout", type=int, help="kitchen layout (choose number 0-9)")
+    parser.add_argument("--style", type=int, help="kitchen style (choose number 0-11)")
+    parser.add_argument("--robot", type=str, help="robot", default="PandaOmron")
+    args = parser.parse_args()
+
+    args.task = "PnPDishwasher"
+
+    raw_layouts = dict(
+        map(lambda item: (item.value, item.name.lower().capitalize()), LayoutType)
+    )
+    layouts = OrderedDict()
+    for k in sorted(raw_layouts.keys()):
+        if k < -0:
+            continue
+        layouts[k] = raw_layouts[k]
+
+    raw_styles = dict(
+        map(lambda item: (item.value, item.name.lower().capitalize()), StyleType)
+    )
+    styles = OrderedDict()
+    for k in sorted(raw_styles.keys()):
+        if k < 0:
+            continue
+        styles[k] = raw_styles[k]
+
+    # Create argument configuration
+    config = {
+        "env_name": args.task,
+        "robots": args.robot,
+        "controller_configs": load_composite_controller_config(robot=args.robot),
+        "layout_ids": 1,
+        "style_ids": 0,
+        "translucent_robot": False,
+    }
+
+    args.renderer = "mjviewer"
+
+    print(colored("Initializing environment...", "yellow"))
+
+    env = robosuite.make(
+        **config,
+        has_renderer=True,
+        has_offscreen_renderer=False,
+        render_camera=None,
+        ignore_done=True,
+        use_camera_obs=False,
+        control_freq=20, #20
+        renderer=args.renderer,
+    )
+    
+
+    # Grab reference to controller config and convert it to json-encoded string
+    env_info = json.dumps(config)
+
+    # initialize device
+    from robosuite.devices import Keyboard
+
+    device = Keyboard(env=env, pos_sensitivity=4.0, rot_sensitivity=4.0)
+
+    # collect demonstrations
+    while True:
+        layout = 1
+        # if args.layout is None:
+        #     layout = choose_option(
+        #         layouts, "kitchen layout", default=-1, default_message="random layouts"
+        #     )
+        # else:
+        #     layout = args.layout
+
+        # if args.style is None:
+        #     style = choose_option(
+        #         styles, "kitchen style", default=-1, default_message="random styles"
+        #     )
+        # else:
+        #     style = args.style
+        style = 0
+
+        if layout == -1:
+            layout = np.random.choice(range(10))
+        if style == -1:
+            style = np.random.choice(range(11))
+
+        env.layout_and_style_ids = [[layout, style]]
+        print(
+            colored(
+                f"Showing configuration:\n    Layout: {layouts[layout]}\n    Style: {styles[style]}",
+                "green",
+            )
+        )
+        print()
+        print(
+            colored(
+                "Spawning environment...\n(Press Q any time to view new configuration)",
+                "yellow",
+            )
+        )
+
+        ep_directory, discard_traj = collect_human_trajectory(
+            env,
+            device,
+            "right",
+            "single-arm-opposed",
+            mirror_actions=True,
+            render=(args.renderer != "mjviewer"),
+            max_fr=30,
+            print_info=False,
+        )
+
+        print()
+        print()
+
+"""
+ValueError: No "joint" with name door_hinge exists.
+ Available "joint" names = 
+ ('mobilebase0_joint_mobile_forward', 'mobilebase0_joint_mobile_side', 'mobilebase0_joint_mobile_yaw', 
+ 'mobilebase0_joint_torso_height', 'robot0_joint1', 'robot0_joint2', 'robot0_joint3', 'robot0_joint4', 
+ 'robot0_joint5', 'robot0_joint6', 'robot0_joint7', 'gripper0_right_finger_joint1',
+   'gripper0_right_finger_joint2', 'stovetop_main_group_knob_rear_center_joint', 
+   'stovetop_main_group_knob_front_center_joint', 'stovetop_main_group_knob_rear_right_joint', 
+   'stovetop_main_group_knob_front_left_joint', 'stovetop_main_group_knob_front_right_joint', 
+   'stovetop_main_group_knob_rear_left_joint', 'bottom_main_group_1_slidejoint', 
+   'bottom_main_group_2_slidejoint', 'microwave_main_group_microjoint', 'top_main_group_leftdoorhinge', 
+   'top_main_group_rightdoorhinge', 'fridge_top_main_group_leftdoorhinge', 
+   'fridge_top_main_group_rightdoorhinge', 'cab_main_main_group_leftdoorhinge', 
+   'cab_main_main_group_rightdoorhinge', 'cab_2_main_group_leftdoorhinge', 
+   'cab_2_main_group_rightdoorhinge', 'stack_3_main_group_1_leftdoorhinge',
+     'stack_3_main_group_1_rightdoorhinge', 'stack_3_main_group_2_slidejoint', '
+     stack_3_main_group_3_slidejoint', 'stack_4_main_group_1_leftdoorhinge', 
+     'stack_4_main_group_1_rightdoorhinge', 'stack_4_main_group_2_slidejoint', '
+     stack_4_main_group_3_slidejoint', 'stack_5_main_group_1_leftdoorhinge', 
+     'stack_5_main_group_1_rightdoorhinge', 'stack_5_main_group_2_slidejoint', 
+     'stack_5_main_group_3_slidejoint', 'stack_6_main_group_1_slidejoint', 
+     'stack_6_main_group_2_slidejoint', 'stack_6_main_group_3_slidejoint', '
+     stack_6_main_group_4_slidejoint', 'sink_island_group_spout_joint', 
+     'sink_island_group_handle_joint', 'sink_island_group_handle_temp_joint', 
+     'island_stack_1_island_group_1_leftdoorhinge', 'island_stack_1_island_group_1_rightdoorhinge', 
+     'dishwasher_island_group_bot_rack_slide', 'dishwasher_island_group_mid_rack_slide', 
+     'dishwasher_island_group_door_hinge', 'island_cab_left_island_group_1_slidejoint', 
+     'island_cab_left_island_group_2_slidejoint', 'island_cab_left_island_group_3_slidejoint',
+       'island_cab_left_island_group_4_slidejoint', 'obj_joint0').
+"""

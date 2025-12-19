@@ -73,6 +73,7 @@ if __name__ == "__main__":
 
     tasks = OrderedDict(
         [
+            ("PnPDishwasher", "pick and place from dishwasher"),
             ("PnPCounterToCab", "pick and place from counter to cabinet"),
             ("PnPCounterToSink", "pick and place from counter to sink"),
             ("PnPMicrowaveToCounter", "pick and place from microwave to counter"),

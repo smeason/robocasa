@@ -4,7 +4,7 @@ room:
     - name: wall
       type: wall
 
-      size: [3.15, 1.5, 0.02]
+      size: [3.15, 1.5, 0.02] # width, height, thickness?
       pos: [2.15, 0, 1.5]
 
     - name: wall_backing
@@ -20,46 +20,65 @@ room:
       type: wall
 
       wall_side: left
-      size: [2.5, 1.5, 0.02]
-      pos: [-1, -2.5, 1.5]
+      size: [4.5, 1.5, 0.02]
+      pos: [-1, -4.5, 1.5]
 
     - name: wall_left_backing
       type: wall
 
       backing: true
       wall_side: left
-      size: [2.5, 1.5, 0.1]
-      pos: [-1, -2.5, 1.5]
+      size: [4.5, 1.5, 0.1]
+      pos: [-1, -4.5, 1.5]    # x, y, z
 
     - name: wall_right
       type: wall
 
       wall_side: right
-      size: [2.5, 1.5, 0.02]
-      pos: [5.3, -2.5, 1.5]
+      size: [4.5, 1.5, 0.02]
+      pos: [5.3, -4.5, 1.5]   # x, y, z,   more negative y brings wall further from kitchen
 
     - name: wall_right_backing
       type: wall
 
       backing: true
       wall_side: right
-      size: [2.5, 1.5, 0.1]
-      pos: [5.3, -2.5, 1.5]
+      size: [4.5, 1.5, 0.1]
+      pos: [5.3, -4.5, 1.5]
+
+    - name: back_wall
+      type: wall
+
+      wall_side: back
+      size: [3.15, 1.5, 0.02] # width, height, thickness?
+      # pos: [2.15, -9.04, 1.5]
+      pos: [2.15, -9.1, 1.5]
+
+    - name: back_wall_backing
+      type: wall
+
+      backing: true
+      wall_side: back   # whether backing is extended on the left/right side
+      backing_extended: [true, true]
+      size: [3.15, 1.5, 0.1]
+      # pos: [2.15, -9.28, 1.5]
+      pos: [2.15, -9.1, 1.5]
+      
 
   floor:
     - name: floor
       type: floor
 
       # position such that the top left corner is (0, 0)
-      size: [3.15, 2.5, 0.02]
-      pos: [2.15, -2.5, 0]
+      size: [3.15, 4.5, 0.02]
+      pos: [2.15, -4.5, 0]
 
     - name: floor_backing
       type: floor
 
       backing: true
-      size: [3.15, 2.5, 0.1]
-      pos: [2.15, -2.5, 0]
+      size: [3.15, 4.5, 0.1]
+      pos: [2.15, -4.5, 0]
 
   # Wall accessories (e.g. outlets, clocks, paintings)
   wall_accessories:
@@ -263,52 +282,52 @@ main_group:
       align_to: stack_5
       side: right
 
-  # Decorations on counters
-  counter_accessories:
-    - name: knife_block
-      type: knife_block
+  # # Decorations on counters
+  # counter_accessories:
+  #   - name: knife_block
+  #     type: knife_block
 
-      placement:
-        fixture: counter_main
-        sample_region_kwargs:
-          ref: cab_main
-        size: [1.0, obj]
-        pos: [null, 1.0]
-        rotation: [0, 0]
+  #     placement:
+  #       fixture: counter_main
+  #       sample_region_kwargs:
+  #         ref: cab_main
+  #       size: [1.0, obj]
+  #       pos: [null, 1.0]
+  #       rotation: [0, 0]
 
-    - name: toaster
-      type: toaster
+  #   - name: toaster
+  #     type: toaster
 
-      placement:
-        fixture: counter_2
-        sample_region_kwargs:
-          ref: shelves
-        size: [1.0, 0.40]
-        pos: [null, 1.0]
-        rotation: [0, 0]
+  #     placement:
+  #       fixture: counter_2
+  #       sample_region_kwargs:
+  #         ref: shelves
+  #       size: [1.0, 0.40]
+  #       pos: [null, 1.0]
+  #       rotation: [0, 0]
 
-    - name: paper_towel
-      type: paper_towel
+  #   - name: paper_towel
+  #     type: paper_towel
 
-      placement:
-        fixture: counter_2
-        sample_region_kwargs:
-          ref: shelves
-        size: [1.0, 0.40]
-        pos: [null, 1.0]
-        rotation: [0, 0]
+  #     placement:
+  #       fixture: counter_2
+  #       sample_region_kwargs:
+  #         ref: shelves
+  #       size: [1.0, 0.40]
+  #       pos: [null, 1.0]
+  #       rotation: [0, 0]
 
-    - name: coffee_machine
-      type: coffee_machine
+  #   - name: coffee_machine
+  #     type: coffee_machine
 
-      placement:
-        fixture: counter_2
-        sample_region_kwargs:
-          ref: cab_2
-        size: [1.0, 0.52]
-        pos: [null, 1.0]
-        rotation: [0, 0]
-        margin: 0.0
+  #     placement:
+  #       fixture: counter_2
+  #       sample_region_kwargs:
+  #         ref: cab_2
+  #       size: [1.0, 0.52]
+  #       pos: [null, 1.0]
+  #       rotation: [0, 0]
+  #       margin: 0.0
 
 
 island_group:
@@ -341,9 +360,10 @@ island_group:
       pos: [0, 0.63, 0.47]
 
     - name: dishwasher
-      type: dishwasher
+      type: dishwasher_custom
       
-      size: [0.65, 0.6, 0.89]
+      size: [0.6, 0.6, 0.83]
+      # size: [0.5, 0.5, 0.89]
       align_to: island_stack_1
       side: right
       alignment: top_back

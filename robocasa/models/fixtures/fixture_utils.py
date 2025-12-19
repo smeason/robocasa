@@ -102,5 +102,7 @@ def fixture_is_type(fixture, fixture_type):
         return isinstance(fixture, Counter) and "island" in fixture.name
     elif fixture_type == FixtureType.COUNTER_NON_CORNER:
         return isinstance(fixture, Counter) and "corner" not in fixture.name
+    elif fixture_type == FixtureType.DISHWASHER_CUSTOM:
+        return isinstance(fixture, DishwasherCustom)
     else:
         raise ValueError
