@@ -386,7 +386,7 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
         # setup fixtures
         self.fixture_cfgs = self.mujoco_arena.get_fixture_cfgs()
         self.fixtures = {cfg["name"]: cfg["model"] for cfg in self.fixture_cfgs}
-        print("FIXTURES: ", self.fixtures)
+        # print("FIXTURES: ", self.fixtures)
 
         # setup scene, robots, objects
         self.model = ManipulationTask(

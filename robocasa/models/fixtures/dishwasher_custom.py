@@ -1,4 +1,5 @@
 from copy import deepcopy
+import time
 from xml.etree import ElementTree as ET
 
 import numpy as np
@@ -57,6 +58,17 @@ class DishwasherCustom(Fixture):
         # q = joint_min + (joint_max - joint_min) * (1.0 - frac)  # map frac so 1->joint_min
         env.sim.data.set_joint_qpos("dishwasher_island_group_door_hinge", 1.5)
 
+    def open_top_rack(self, env, frac):
+        """
+        Set front door angle as fraction in [0,1] where 0 = closed, 1 = fully open (downward).
+        """
+        # frac = np.clip(frac, 0.0, 1.0)
+        # # hinge joint range matches _attach_front_hinged_door range: [-pi/2, 0]
+        # joint_min = 0.0
+        # joint_max = 1.5708
+        # q = joint_min + (joint_max - joint_min) * (1.0 - frac)  # map frac so 1->joint_min
+        env.sim.data.set_joint_qpos("dishwasher_island_group_top_rack_slide", 0.5)
+
     def open_mid_rack(self, env, frac):
         """
         Set front door angle as fraction in [0,1] where 0 = closed, 1 = fully open (downward).
@@ -78,6 +90,41 @@ class DishwasherCustom(Fixture):
         # joint_max = 1.5708
         # q = joint_min + (joint_max - joint_min) * (1.0 - frac)  # map frac so 1->joint_min
         env.sim.data.set_joint_qpos("dishwasher_island_group_bot_rack_slide", 0.5)
+
+    def close_bot_rack_force(self, env, duration=1.0, force_magnitude=10.0, max_fr=60):
+        """
+        Close the bottom rack by applying force to the joint.
+        
+        Args:
+            env: the environment
+            duration (float): time in seconds for the closing
+            force_magnitude (float): magnitude of force to apply (in Newtons)
+        """
+        joint_name = "dishwasher_island_group_bot_rack_slide"
+        num_steps = int(duration * env.control_freq)
+        zero_action = np.zeros(env.action_dim)
+        
+        for step in range(num_steps):
+            start = time.time()
+            joint_id = env.sim.model.joint_name2id(joint_name)
+            dof_id = env.sim.model.jnt_dofadr[joint_id]
+            
+            # Apply negative force to close the rack
+            env.sim.data.qfrc_applied[dof_id] = -force_magnitude
+            
+            # env.sim.forward()
+            # env.step(env.action_spec.sample())
+            env.step(zero_action)
+            # env.render()
+
+            if max_fr is not None:
+                elapsed = time.time() - start
+                diff = 1 / max_fr - elapsed
+                if diff > 0:
+                    time.sleep(diff)
+        
+        # Clear applied force
+        env.sim.data.qfrc_applied[:] = 0
 
     # def get_front_door_state(self, env):
     #     """

@@ -357,6 +357,7 @@ class UniformRandomSampler(ObjectPositionSampler):
                 object_y = object_y + base_offset[1]
                 object_z = self.z_offset + base_offset[2]
                 if on_top:
+                    print("***ON_TOP SAMPLE")
                     object_z -= obj.bottom_offset[-1]
 
                 # random rotation
@@ -384,6 +385,7 @@ class UniformRandomSampler(ObjectPositionSampler):
                     py=region_points[2],
                 ):
                     location_valid = False
+                    print("***LOCATION INVALID - NOT IN REGION")
                     continue
 
                 # objects cannot overlap
@@ -398,6 +400,7 @@ class UniformRandomSampler(ObjectPositionSampler):
                             other_obj_quat=convert_quat(other_quat, to="xyzw"),
                         ):
                             location_valid = False
+                            print("***LOCATION INVALID - OBJECT OVERLAP")
                             break
 
                 if location_valid:

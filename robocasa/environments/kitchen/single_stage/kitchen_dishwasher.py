@@ -1,4 +1,5 @@
 import numpy as np
+import random
 
 from robocasa.environments.kitchen.kitchen import *
 from robocasa.models.fixtures import DishwasherCustom
@@ -14,6 +15,10 @@ class PnPDishwasher(Kitchen):
 
     def __init__(self, behavior="dishwasher_pick", *args, **kwargs):
         self.behavior = behavior
+        self.num_bot_plates = 0
+        self.num_mid_plates = 0
+        self.num_mid_cups = 0
+        self.num_top_utensils = 0
         super().__init__(*args, **kwargs)
 
     def _setup_kitchen_references(self):
@@ -66,8 +71,9 @@ class PnPDishwasher(Kitchen):
         This includes setting the drawer state based on the behavior
         """
         # self.dishwasher.open_door(env=self, frac=self.rng)
-        self.dishwasher.open_mid_rack(env=self, frac=self.rng)
-        # self.dishwasher.open_bot_rack(env=self, frac=self.rng)
+        # self.dishwasher.open_top_rack(env=self, frac=self.rng)
+        # self.dishwasher.open_mid_rack(env=self, frac=self.rng)
+        self.dishwasher.open_bot_rack(env=self, frac=self.rng)
         # if self.behavior == "open":
         #     self.drawer.set_door_state(min=0.0, max=0.0, env=self, rng=self.rng)
         # elif self.behavior == "close":
@@ -81,6 +87,8 @@ class PnPDishwasher(Kitchen):
 
         # setup object locations
         self.placement_initializer = self._get_placement_initializer_dishwasher(self.object_cfgs)
+
+        print("object_placements BEFORE", object_placements)
         object_placements = None
         
         # print("OBJECTS 1")
@@ -93,7 +101,7 @@ class PnPDishwasher(Kitchen):
         for i in range(1):
             try:
                 object_placements = self.placement_initializer.sample(
-                    placed_objects=self.fxtr_placements, reference=self.dishwasher.pos
+                    placed_objects=self.fxtr_placements, reference=None, on_top=False #(1.0, 1.0, 1.0) # self.dishwasher.pos
                 )
             except RandomizationError as e:
                 if macros.VERBOSE:
@@ -102,24 +110,24 @@ class PnPDishwasher(Kitchen):
             break
 
         print("OBJECT PLACEMENTS FINAL*****", object_placements)
-        x_val = 0
-        y_val = 0
-        count = 0
-        num_rows = 2
-        num_cols = 2
-        top_rack_x_y = np.array([[0, 0], [0, 0.5], [0.5, 0], [0.5, 0.5]])
-        for obj_name, value in object_placements.items():
-            place_vals = list(value)
-            print("old pos:", value[0])
-            pos = list(place_vals[0])
-            pos[0] += top_rack_x_y[count,0]
-            pos[1] += top_rack_x_y[count,1]
-            pos[2] = 4
-            place_vals[0] = tuple(pos)
-            value = tuple(place_vals)
-            print("new pos", value[0])
-            # object_placements[obj_name]
-            count += 1
+        # x_val = 0
+        # y_val = 0
+        # count = 0
+        # num_rows = 2
+        # num_cols = 2
+        # top_rack_x_y = np.array([[0, 0], [0, 0.5], [0.5, 0], [0.5, 0.5]])
+        # for obj_name, value in object_placements.items():
+        #     place_vals = list(value)
+        #     print("old pos:", value[0])
+        #     pos = list(place_vals[0])
+        #     pos[0] += top_rack_x_y[count,0]
+        #     pos[1] += top_rack_x_y[count,1]
+        #     pos[2] = 4
+        #     place_vals[0] = tuple(pos)
+        #     value = tuple(place_vals)
+        #     print("new pos", value[0])
+        #     # object_placements[obj_name]
+        #     count += 1
 
         self.object_placements = object_placements
 
@@ -237,8 +245,8 @@ class PnPDishwasher(Kitchen):
                 sampler=UniformRandomSampler(
                     name="{}_Sampler".format(cfg["name"]),
                     mujoco_objects=mj_obj,
-                    x_range=np.array([0, 0.001]),
-                    y_range=np.array([0, 0.001]),
+                    x_range=np.array([0, 0.0001]),
+                    y_range=np.array([0, 0.0001]),
                     rotation=rotation,
                     ensure_object_boundary_in_range=placement.get(
                         "ensure_object_boundary_in_range", False
@@ -247,8 +255,8 @@ class PnPDishwasher(Kitchen):
                         "ensure_valid_placement", False
                     ),
                     reference_pos=position,
-                    reference_rot=0,
-                    z_offset=3.0,
+                    reference_rot=rotation,
+                    z_offset=0,
                     rng=self.rng,
                     rotation_axis=placement.get("rotation_axis", "z"),
                 ),
@@ -259,40 +267,183 @@ class PnPDishwasher(Kitchen):
         return placement_initializer
 
     def _get_obj_cfgs(self):
+
+        all_positions = [[-1.73, 1.37, 2.5], 
+                        [-1.21, 1.37, 2.5], 
+                        [-0.71, 1.37, 2.5], 
+                        [-0.18, 1.37, 2.5], 
+                        [0.36, 1.37, 2.5], 
+                        [0.87, 1.37, 2.5], 
+                        [1.39, 1.37, 2.5], 
+                        [-1.73, -1.37, 2.5],
+                        [-1.21, -1.37, 2.5],
+                        [-0.71, -1.37, 2.5],
+                        [-0.18, -1.37, 2.5],
+                        [0.36, -1.37, 2.5],
+                        [0.87, -1.37, 2.5],
+                        [1.39, -1.37, 2.5]]
+
+        all_positions_old = [
+                        [-1.73,   0.87,  2.5],
+                        [-1.21,   0.87,  2.5],
+                        [-0.71,   0.87,  2.5],
+                        [0.36,    0.87,  2.5],
+                        [0.87,    0.87,  2.5],
+                        [1.39,    0.87,  2.5],
+
+                        [-1.73,   1.87,  2.5],
+                        [-1.21,   1.87,  2.5],
+                        [-0.71,   1.87,  2.5],
+                        [0.36,    1.87,  2.5],
+                        [0.87,    1.87,  2.5],
+                        [1.39,    1.87,  2.5],
+
+                        [-1.73,   -0.87, 2.5],
+                        [-1.21,   -0.87, 2.5],
+                        [-0.71,   -0.87, 2.5],
+                        [0.36,    -0.87, 2.5],
+                        [0.87,    -0.87, 2.5],
+                        [1.39,    -0.87, 2.5],
+
+                        [-1.73,   -1.87, 2.5],
+                        [-1.21,   -1.87, 2.5],
+                        [-0.71,   -1.87, 2.5],
+                        [0.36,    -1.87, 2.5],
+                        [0.87,    -1.87, 2.5],
+                        [1.39,    -1.87, 2.5]]
+
+        corner_positions = [[-1.73, 1.87, 2.5], [1.39, 1.87, 2.5], [-1.73, -1.87, 2.5], [1.39, -1.87, 2.5], 
+                            [-0.71, -0.87, 2.5], [0.36, -0.87, 2.5], [-0.71, 0.87, 2.5], [0.36, 0.87, 2.5]]
+
         cfgs = []
-        num_rows = 2
+        num_rows = 1
         num_cols = 1
-        x_spacing = 0.5
-        y_spacing = 0.5
-        x_start = 0.0 # -((num_cols - 1) * x_spacing) / 2
-        y_start = -3.0 # -((num_rows - 1) * y_spacing) / 2
+        x_scaling = 0.1
+        y_scaling = 0.1
+        # scaling = 0.09
+        # x_spacing = 0.2
+        # y_spacing = 0.2
+        # z_spacing = 0.2
+        x_start = self.dishwasher.pos[0] # -((num_cols - 1) * x_spacing) / 2
+        y_start = self.dishwasher.pos[1] + 0.54 # -((num_rows - 1) * y_spacing) / 2
+        z_start = self.dishwasher.pos[2] + 1.7
 
         print("dishwasher position", self.dishwasher.pos)
 
-        for row in range(num_rows):
-            for col in range(num_cols):
-                # Randomize position within a small range above each rack slot
-                x = x_start + col * x_spacing #+ np.random.uniform(-0.01, 0.01)
-                y = y_start + row * y_spacing #+ np.random.uniform(-0.01, 0.01)
-                z = 2.0  # height above rack, adjust as needed
+        self.num_bot_plates = random.randint(1,4)
+        random_sample_positions = random.sample(all_positions, self.num_bot_plates)
 
-                # # Randomize orientation: upright with some tilt
-                # rot_x = np.random.uniform(-0.1, 0.1)  # small tilt
-                # rot_y = np.random.uniform(-0.1, 0.1)
-                # rot_z = np.random.uniform(0, 2 * np.pi)  # random in-plane rotation
 
-                cfgs.append(
-                    dict(
-                        name=f"plate_{row}_{col}",
-                        obj_groups="plate",
-                        placement=dict(
-                            fixture=self.dishwasher,
-                            pos=(x, y, z),
-                            rotation=0.0,
-                            rotation_axis="x",
-                        ),
-                    )
+        for i in range(len(random_sample_positions)):
+            x, y, z = random_sample_positions[i]
+            x1 = x_start + y * y_scaling
+            y1 = y_start + x * x_scaling
+            z1 = z_start + 0
+            print("i", x1, y1, z1)
+            cfgs.append(
+                dict(
+                    name=f"plate_{i}",
+                    obj_groups="small_plate",
+                    placement=dict(
+                        fixture=self.dishwasher,
+                        pos=(x1, y1, z1),
+                        margin=0.0,
+                        ensure_valid_placement=False,
+                        # size=(0.8, 0.8),
+                        # rotation=(0, np.pi),
+                        rotation=np.pi/2,#np.pi, # add slight over rotation to slide in easier
+                        rotation_axis="y",
+                    ),
                 )
+            )
+        # for i in range(len(corner_positions)):
+        #     x, y, z = corner_positions[i]
+        #     x1 = x_start + y * y_scaling
+        #     y1 = y_start + x * x_scaling
+        #     z1 = z_start + 0
+        #     print("i", x1, y1, z1)
+        #     cfgs.append(
+        #         dict(
+        #             name=f"cup_{i}",
+        #             obj_groups="lime",
+        #             placement=dict(
+        #                 fixture=self.dishwasher,
+        #                 pos=(x1, y1, z1),
+        #                 rotation=0,#np.pi,
+        #                 rotation_axis="x",
+        #             ),
+        #         )
+        #     )
+
+        # for row in range(num_rows):
+        #     for col in range(num_cols):
+        #         # Randomize position within a small range above each rack slot
+        #         x = x_start #+ col * x_spacing #+ np.random.uniform(-0.01, 0.01)
+        #         y = y_start #+ row * y_spacing #+ np.random.uniform(-0.01, 0.01)
+        #         z = z_start # height above rack, adjust as needed
+
+        #         # # Randomize orientation: upright with some tilt
+        #         # rot_x = np.random.uniform(-0.1, 0.1)  # small tilt
+        #         # rot_y = np.random.uniform(-0.1, 0.1)
+        #         # rot_z = np.random.uniform(0, 2 * np.pi)  # random in-plane rotation
+
+        #         cfgs.append(
+        #             dict(
+        #                 name=f"plate_{row}_{col}",
+        #                 obj_groups="plate",
+        #                 placement=dict(
+        #                     fixture=self.counter,
+        #                     # size=(1.0, 0.50), -- size seems to be related to the (x,y) sampling range
+        #                     pos=(x, y, z),
+        #                     rotation=np.pi/2,
+        #                     rotation_axis="x",
+        #                 ),
+        #             )
+        #         )
+        # cfgs.append(
+        #     dict(
+        #         name="mug_1",
+        #         obj_groups="mug",
+        #         placement=dict(
+        #             fixture=self.counter,
+        #             # size=(1.0, 0.50), -- size seems to be related to the (x,y) sampling range
+        #             pos=(x_start-0.3, y_start-0.2, z_start),
+        #             rotation=np.pi,
+        #             rotation_axis="x",
+        #         ),
+        #     )
+        # )
+        # cfgs.append(
+        #     dict(
+        #         name="cup_1",
+        #         obj_groups="cup",
+        #         placement=dict(
+        #             fixture=self.counter,
+        #             # size=(1.0, 0.50), -- size seems to be related to the (x,y) sampling range
+        #             pos=(x_start+0.3, y_start+0.2, z_start),
+        #             rotation=np.pi,
+        #             rotation_axis="x",
+        #         ),
+        #     )
+        # )
+
+        # cfgs.append(
+        #     dict(
+        #         name="coffee_cup_1",
+        #         obj_groups="coffee_cup",
+        #         placement=dict(
+        #             fixture=self.counter,
+        #             # size=(1.0, 0.50), -- size seems to be related to the (x,y) sampling range
+        #             pos=(x_start+0.5, y_start+0.2, z_start),
+        #             rotation=np.pi,
+        #             rotation_axis="x",
+        #         ),
+        #     )
+        # )
+        #TODO: Get smaller plate model
+        #TODO: Put regular plates on bottom rack
+        #TODO: Put utensils on top rack
+
         return cfgs
 
     def _get_obj_cfgs_temp(self):
@@ -410,68 +561,3 @@ class DishwasherPlace(PnPDishwasher):
 
     def __init__(self, *args, **kwargs):
         super().__init__(behavior="dishwasher_place", *args, **kwargs)
-
-
-# class CoffeePressButton(Kitchen):
-#     """
-#     Class encapsulating the coffee press button task. Press the button on the coffee machine to serve coffee.
-#     """
-
-#     def __init__(self, *args, **kwargs):
-#         super().__init__(*args, **kwargs)
-
-#     def _setup_kitchen_references(self):
-#         """
-#         Setup the kitchen references for the coffee press button task. (Coffee machine and counter the coffee machine is on)
-#         """
-#         super()._setup_kitchen_references()
-#         self.coffee_machine = self.get_fixture("coffee_machine")
-#         self.counter = self.get_fixture(FixtureType.COUNTER, ref=self.coffee_machine)
-#         self.init_robot_base_pos = self.coffee_machine
-
-#     def get_ep_meta(self):
-#         """
-#         Get the episode metadata for the coffee press button task.
-#         This includes the language description of the task.
-
-#         Returns:
-#             dict: Episode metadata.
-#         """
-#         ep_meta = super().get_ep_meta()
-#         ep_meta["lang"] = "press the button on the coffee machine to serve coffee"
-#         return ep_meta
-
-#     def _get_obj_cfgs(self):
-#         """
-#         Get the object configurations for the coffee press button task. This includes the object placement configurations.
-#         Places the mug under the coffee machine dispenser.
-
-#         Returns:
-#             list: List of object configurations.
-#         """
-#         cfgs = []
-#         cfgs.append(
-#             dict(
-#                 name="obj",
-#                 obj_groups="mug",
-#                 placement=dict(
-#                     fixture=self.coffee_machine,
-#                     ensure_object_boundary_in_range=False,
-#                     margin=0.0,
-#                     ensure_valid_placement=False,
-#                     rotation=(np.pi / 8, np.pi / 4),
-#                 ),
-#             )
-#         )
-
-#         return cfgs
-
-#     def _check_success(self):
-#         """
-#         Check if the coffee press button task is successful.
-#         This includes checking if the gripper is far from the object and the coffee machine is turned on/button has been pressed.
-#         """
-#         gripper_button_far = self.coffee_machine.gripper_button_far(self)
-
-#         turned_on = self.coffee_machine.get_state()["turned_on"]
-#         return turned_on and gripper_button_far

@@ -967,6 +967,20 @@ OBJ_CATEGORIES = dict(
             ],
         ),
     ),
+    small_plate=dict(
+        types=("receptacle"),
+        graspable=True,
+        washable=True,
+        microwavable=True,
+        cookable=False,
+        freezable=False,
+        aigen=dict(
+            scale=1.65,
+        ),
+        objaverse=dict(
+            scale=1.35,
+        ),
+    ),
     potato=dict(
         types=("vegetable"),
         graspable=True,
@@ -1072,7 +1086,7 @@ OBJ_CATEGORIES = dict(
     ),
     spoon=dict(
         types=("utensil"),
-        graspable=False,
+        graspable=True,
         washable=True,
         microwavable=True,
         cookable=True,
