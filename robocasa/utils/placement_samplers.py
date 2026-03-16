@@ -231,9 +231,23 @@ class UniformRandomSampler(ObjectPositionSampler):
         minimum, maximum = self.y_range
         return self.rng.uniform(high=maximum, low=minimum)
 
+    def _euler_xyz_to_quat(self, rx, ry, rz):
+        cx, sx = np.cos(rx/2), np.sin(rx/2)
+        cy, sy = np.cos(ry/2), np.sin(ry/2)
+        cz, sz = np.cos(rz/2), np.sin(rz/2)
+
+        w = cx*cy*cz - sx*sy*sz
+        x = sx*cy*cz + cx*sy*sz
+        y = cx*sy*cz - sx*cy*sz
+        z = cx*cy*sz + sx*sy*cz
+        # print("||||set quarternion:", w, x, y, z)
+        return np.array([w, x, y, z])
+
     def _sample_quat(self):
         """
         Samples the orientation for a given object
+
+        ** Added new option of fully-specified xyz rotation
 
         Returns:
             np.array: sampled object quaternion in (w,x,y,z) form
@@ -241,6 +255,10 @@ class UniformRandomSampler(ObjectPositionSampler):
         Raises:
             ValueError: [Invalid rotation axis]
         """
+        if self.rotation_axis == "xyz" and self.rotation is not None and isinstance(self.rotation, list):
+            # print("rotations", self.rotation[0], self.rotation[1], self.rotation[2])
+            return self._euler_xyz_to_quat(self.rotation[0], self.rotation[1], self.rotation[2])
+
         if self.rotation is None:
             rot_angle = self.rng.uniform(high=2 * np.pi, low=0)
         elif isinstance(self.rotation, collections.abc.Iterable):
@@ -324,6 +342,7 @@ class UniformRandomSampler(ObjectPositionSampler):
 
             success = False
 
+            # print("reference rotation", self.reference_rot)
             # get reference rotation
             ref_quat = convert_quat(
                 mat2quat(euler2mat([0, 0, self.reference_rot])), to="wxyz"
@@ -355,11 +374,12 @@ class UniformRandomSampler(ObjectPositionSampler):
 
                 object_x = object_x + base_offset[0]
                 object_y = object_y + base_offset[1]
-                object_z = self.z_offset + base_offset[2]
+                object_z = self.z_offset + base_offset[2] + i*0.03
                 if on_top:
                     print("***ON_TOP SAMPLE")
                     object_z -= obj.bottom_offset[-1]
 
+                # print("|||self.rotation", self.rotation)
                 # random rotation
                 quat = self._sample_quat()
                 # multiply this quat by the object's initial rotation if it has the attribute specified

@@ -120,24 +120,26 @@ if __name__ == "__main__":
 
     # collect demonstrations
     while True:
-        if args.layout is None:
-            layout = choose_option(
-                layouts, "kitchen layout", default=-1, default_message="random layouts"
-            )
-        else:
-            layout = args.layout
+        # if args.layout is None:
+        #     layout = choose_option(
+        #         layouts, "kitchen layout", default=-1, default_message="random layouts"
+        #     )
+        # else:
+        #     layout = args.layout
 
-        if args.style is None:
-            style = choose_option(
-                styles, "kitchen style", default=-1, default_message="random styles"
-            )
-        else:
-            style = args.style
+        # if args.style is None:
+        #     style = choose_option(
+        #         styles, "kitchen style", default=-1, default_message="random styles"
+        #     )
+        # else:
+        #     style = args.style
 
-        if layout == -1:
-            layout = np.random.choice(range(10))
-        if style == -1:
-            style = np.random.choice(range(11))
+        # if layout == -1:
+        #     layout = np.random.choice(range(10))
+        # if style == -1:
+        #     style = np.random.choice(range(11))
+        layout = 1
+        style = 0
 
         env.layout_and_style_ids = [[layout, style]]
         print(

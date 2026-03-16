@@ -42,6 +42,17 @@ class DishwasherCustom(Fixture):
         )
         # self._attach_two_drawers()
         # self._attach_front_hinged_door()
+        self.bottom_rack_setup = False
+        self.middle_rack_setup = False
+        self.top_rack_setup = False
+        self.bottom_rack_open = False
+        self.middle_rack_open = False
+        self.top_rack_open = False
+        self.bot_rack_body_name = "dishwasher_island_group_bot_rack"
+        self.mid_rack_body_name = "dishwasher_island_group_mid_rack"
+        self.top_rack_body_name = "dishwasher_island_group_top_rack"
+        self.dishwasher_main_body_name = "dishwasher_island_group_main"
+        self.dishwasher_body_body_name = "dishwasher_island_group_body"
 
     @property
     def nat_lang(self):
@@ -67,7 +78,8 @@ class DishwasherCustom(Fixture):
         # joint_min = 0.0
         # joint_max = 1.5708
         # q = joint_min + (joint_max - joint_min) * (1.0 - frac)  # map frac so 1->joint_min
-        env.sim.data.set_joint_qpos("dishwasher_island_group_top_rack_slide", 0.5)
+        env.sim.data.set_joint_qpos("dishwasher_island_group_top_rack_slide", 0.52)
+        self.top_rack_open = True
 
     def open_mid_rack(self, env, frac):
         """
@@ -78,7 +90,8 @@ class DishwasherCustom(Fixture):
         # joint_min = 0.0
         # joint_max = 1.5708
         # q = joint_min + (joint_max - joint_min) * (1.0 - frac)  # map frac so 1->joint_min
-        env.sim.data.set_joint_qpos("dishwasher_island_group_mid_rack_slide", 0.5)
+        env.sim.data.set_joint_qpos("dishwasher_island_group_mid_rack_slide", 0.52)
+        self.middle_rack_open = True
 
     def open_bot_rack(self, env, frac):
         """
@@ -89,20 +102,23 @@ class DishwasherCustom(Fixture):
         # joint_min = 0.0
         # joint_max = 1.5708
         # q = joint_min + (joint_max - joint_min) * (1.0 - frac)  # map frac so 1->joint_min
-        env.sim.data.set_joint_qpos("dishwasher_island_group_bot_rack_slide", 0.5)
+        env.sim.data.set_joint_qpos("dishwasher_island_group_bot_rack_slide", 0.52)
+        self.bottom_rack_open = True
 
-    def close_bot_rack_force(self, env, duration=1.0, force_magnitude=10.0, max_fr=60):
+    def move_top_rack_force(self, env, duration=1.0, force_magnitude=10.0, max_fr=60):
         """
-        Close the bottom rack by applying force to the joint.
+        Move the top rack (smoothly) by applying force to the joint.
+        Closes with 10 newton force by default.
         
         Args:
             env: the environment
             duration (float): time in seconds for the closing
             force_magnitude (float): magnitude of force to apply (in Newtons)
         """
-        joint_name = "dishwasher_island_group_bot_rack_slide"
+        joint_name = "dishwasher_island_group_top_rack_slide"
         num_steps = int(duration * env.control_freq)
         zero_action = np.zeros(env.action_dim)
+        print("moving top rack with force", force_magnitude)
         
         for step in range(num_steps):
             start = time.time()
@@ -125,6 +141,106 @@ class DishwasherCustom(Fixture):
         
         # Clear applied force
         env.sim.data.qfrc_applied[:] = 0
+
+    def move_mid_rack_force(self, env, duration=1.0, force_magnitude=10.0, max_fr=60):
+        """
+        Move the mid rack (smoothly) by applying force to the joint.
+        Closes with 10 newton force by default.
+        
+        Args:
+            env: the environment
+            duration (float): time in seconds for the closing
+            force_magnitude (float): magnitude of force to apply (in Newtons)
+        """
+        joint_name = "dishwasher_island_group_mid_rack_slide"
+        num_steps = int(duration * env.control_freq)
+        zero_action = np.zeros(env.action_dim)
+        print("moving mid rack with force", force_magnitude)
+        
+        for step in range(num_steps):
+            start = time.time()
+            joint_id = env.sim.model.joint_name2id(joint_name)
+            dof_id = env.sim.model.jnt_dofadr[joint_id]
+            
+            # Apply negative force to close the rack
+            env.sim.data.qfrc_applied[dof_id] = -force_magnitude
+            
+            # env.sim.forward()
+            # env.step(env.action_spec.sample())
+            env.step(zero_action)
+            # env.render()
+
+            if max_fr is not None:
+                elapsed = time.time() - start
+                diff = 1 / max_fr - elapsed
+                if diff > 0:
+                    time.sleep(diff)
+        
+        # Clear applied force
+        env.sim.data.qfrc_applied[:] = 0
+
+    def move_bot_rack_force(self, env, duration=1.0, force_magnitude=10.0, max_fr=60):
+        """
+        Move the bottom rack (smoothly) by applying force to the joint.
+        Closes with 10 newton force by default.
+        
+        Args:
+            env: the environment
+            duration (float): time in seconds for the closing
+            force_magnitude (float): magnitude of force to apply (in Newtons)
+        """
+        joint_name = "dishwasher_island_group_bot_rack_slide"
+        num_steps = int(duration * env.control_freq)
+        zero_action = np.zeros(env.action_dim)
+        print("moving bot rack with force", force_magnitude)
+        
+        for step in range(num_steps):
+            start = time.time()
+            joint_id = env.sim.model.joint_name2id(joint_name)
+            dof_id = env.sim.model.jnt_dofadr[joint_id]
+            
+            # Apply negative force to close the rack
+            env.sim.data.qfrc_applied[dof_id] = -force_magnitude
+            
+            # env.sim.forward()
+            # env.step(env.action_spec.sample())
+            env.step(zero_action)
+            # env.render()
+
+            if max_fr is not None:
+                elapsed = time.time() - start
+                diff = 1 / max_fr - elapsed
+                if diff > 0:
+                    time.sleep(diff)
+        
+        # Clear applied force
+        env.sim.data.qfrc_applied[:] = 0
+        self.bottom_rack_open = False
+    
+    def get_bot_rack_pose(self, env):
+        # print("inside get_bot_rack_pose")
+        body_id = env.sim.model.body_name2id(self.bot_rack_body_name)
+        pos = env.sim.data.body_xpos[body_id].copy()
+        quat = env.sim.data.body_xquat[body_id].copy()
+        # print(f"bot_rack pose | pos {pos} quat {quat}")
+        return pos, quat
+
+    def get_mid_rack_pose(self, env):
+        # print("inside get_mid_rack_pose")
+        body_id = env.sim.model.body_name2id(self.mid_rack_body_name)
+        pos = env.sim.data.body_xpos[body_id].copy()
+        quat = env.sim.data.body_xquat[body_id].copy()
+        # print(f"mid rack pose | pos {pos} quat {quat}")
+        return pos, quat
+
+    def get_top_rack_pose(self, env):
+        # print("inside get_top_rack_pose")
+        body_id = env.sim.model.body_name2id(self.top_rack_body_name)
+        pos = env.sim.data.body_xpos[body_id].copy()
+        quat = env.sim.data.body_xquat[body_id].copy()
+        # print(f"top rack pose | pos {pos} quat {quat}")
+        return pos, quat
+
 
     # def get_front_door_state(self, env):
     #     """

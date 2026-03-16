@@ -200,6 +200,21 @@ OBJ_CATEGORIES = dict(
             ],
         ),
     ),
+    small_bowl=dict(
+        types=("receptacle", "stackable"),
+        graspable=True,
+        washable=True,
+        microwavable=True,
+        cookable=False,
+        freezable=False,
+        aigen=dict(
+            scale=1.75,
+        ),
+        objaverse=dict(
+            scale=1.0,
+        ),
+    ), # bowl 0, bowl 5, bowl 6, bowl 7, bowl 9 (small, but wooden), bowl 11?, bowl 13, bowl 15, bowl 16, 
+        # bowl 17, bowl 18, 
     bowl=dict(
         types=("receptacle", "stackable"),
         graspable=True,
@@ -510,6 +525,45 @@ OBJ_CATEGORIES = dict(
         ),
         objaverse=dict(),
     ),
+    small_cup_1=dict(
+        types=("receptacle", "stackable"),
+        graspable=True,
+        washable=True,
+        microwavable=True,
+        cookable=False,
+        freezable=False,
+        objaverse=dict(
+            scale=0.49
+        ),
+    ),
+    glass_cup_1=dict(   # cup_2
+        types=("receptacle", "stackable"),graspable=True,washable=True,microwavable=True,
+        cookable=False,freezable=False,aigen=dict(scale=1.35,),
+        objaverse=dict(
+            scale=0.8
+        ),
+    ),
+    glass_cup_2=dict(   # cup_3
+        types=("receptacle", "stackable"),graspable=True,washable=True,microwavable=True,
+        cookable=False,freezable=False,aigen=dict(scale=1.35,),
+        objaverse=dict(
+            scale=0.8
+        ),
+    ),
+    glass_cup_3=dict(   # cup_4
+        types=("receptacle", "stackable"),graspable=True,washable=True,microwavable=True,
+        cookable=False,freezable=False,aigen=dict(scale=1.35,),
+        objaverse=dict(
+            scale=0.8
+        ),
+    ),
+    glass_cup_4=dict(   # cup_5
+        types=("receptacle", "stackable"),graspable=True,washable=True,microwavable=True,
+        cookable=False,freezable=False,aigen=dict(scale=1.35,),
+        objaverse=dict(
+            scale=0.8
+        ),
+    ),
     cupcake=dict(
         types=("sweets"),
         graspable=True,
@@ -612,7 +666,51 @@ OBJ_CATEGORIES = dict(
         aigen=dict(
             scale=1.75,
         ),
-        objaverse=dict(),
+        objaverse=dict(
+            scale=0.90,
+            # include 0, 2, 5, 11
+            exclude=[
+                "fork_1",
+                # "fork_2",
+                "fork_3",
+                "fork_4",
+                # "fork_5",
+                "fork_6",
+                "fork_7",   # might include
+                "fork_8",
+                "fork_9",   # plastic fork
+                "fork_10",  # goofy
+                # "fork_11",
+            ],
+        ),
+    ),
+    fork_1=dict( # fork_0
+        types=("utensil"),graspable=False,washable=True,microwavable=True,
+        cookable=True,freezable=False,
+        objaverse=dict(
+            scale=0.90,
+        ),
+    ),
+    fork_2=dict( # fork_2
+        types=("utensil"),graspable=False,washable=True,microwavable=True,
+        cookable=True,freezable=False,
+        objaverse=dict(
+            scale=0.90,
+        ),
+    ),
+    fork_3=dict( # fork_5
+        types=("utensil"),graspable=False,washable=True,microwavable=True,
+        cookable=True,freezable=False,
+        objaverse=dict(
+            scale=0.90,
+        ),
+    ),
+    fork_4=dict( # fork_11
+        types=("utensil"),graspable=False,washable=True,microwavable=True,
+        cookable=True,freezable=False,
+        objaverse=dict(
+            scale=0.90,
+        ),
     ),
     garlic=dict(
         types=("vegetable"),
@@ -827,7 +925,7 @@ OBJ_CATEGORIES = dict(
             ]
         ),
     ),
-    mug=dict(
+    mug=dict(   # 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
         types=("receptacle", "stackable"),
         graspable=True,
         washable=True,
@@ -837,7 +935,48 @@ OBJ_CATEGORIES = dict(
         aigen=dict(
             scale=1.3,
         ),
-        objaverse=dict(),
+        objaverse=dict(
+            scale=0.90
+        ),
+    ),
+    # 1: blue trees, 2: normal green inside, 3: no, 4: all orange, 5: red and wide top, 
+    # 7: no, 8: artsy design, long handle, 9: no, 10: no, 11: yellow, 12: no, 13: red outside good shape
+    # 14: blue inside, 15: teal outside, 16: no, 17: green, 18: pink outside
+    # mug_1
+    # mug_2
+    # mug_5
+    # mug_8
+    # mug 13
+    # mug_17
+    mug_1=dict(   # 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
+        types=("receptacle", "stackable"),graspable=True,washable=True,microwavable=True,
+        cookable=False,freezable=False,aigen=dict(scale=1.3),
+        objaverse=dict(scale=0.90),
+    ),
+    mug_2=dict(   # 2: normal green inside
+        types=("receptacle", "stackable"),graspable=True,washable=True,microwavable=True,
+        cookable=False,freezable=False,aigen=dict(scale=1.3),
+        objaverse=dict(scale=0.95),
+    ),
+    mug_5=dict(   # 5: red and wide top, 
+        types=("receptacle", "stackable"),graspable=True,washable=True,microwavable=True,
+        cookable=False,freezable=False,aigen=dict(scale=1.3),
+        objaverse=dict(scale=0.90),
+    ),
+    mug_8=dict(   # 8: artsy design
+        types=("receptacle", "stackable"),graspable=True,washable=True,microwavable=True,
+        cookable=False,freezable=False,aigen=dict(scale=1.3),
+        objaverse=dict(scale=0.90),
+    ),
+    mug_13=dict(   # 13: red outside good shape
+        types=("receptacle", "stackable"),graspable=True,washable=True,microwavable=True,
+        cookable=False,freezable=False,aigen=dict(scale=1.3),
+        objaverse=dict(scale=0.90),
+    ),
+    mug_17=dict(   # 17: green
+        types=("receptacle", "stackable"),graspable=True,washable=True,microwavable=True,
+        cookable=False,freezable=False,aigen=dict(scale=1.3),
+        objaverse=dict(scale=0.90),
     ),
     mushroom=dict(
         types=("vegetable"),
@@ -967,7 +1106,37 @@ OBJ_CATEGORIES = dict(
             ],
         ),
     ),
-    small_plate=dict(
+    # plate_2
+    small_plate_1=dict(   # plate_0: beige/brown decorations thick plate
+        types=("receptacle"),
+        graspable=True,
+        washable=True,
+        microwavable=True,
+        cookable=False,
+        freezable=False,
+        objaverse=dict(
+            scale=0.64, #1.35
+            exclude=[
+                "plate_0", "plate_12", "plate_14", 
+                ""
+            ],
+        ),
+    ),
+    # plate_3
+    small_plate_2=dict( # plate_2: oriental decoration, plate_3: white, plate_12: blue flat, plate_14: black dragon decoration, plate_17: target design w/ texture
+        types=("receptacle"),
+        graspable=True, washable=True, microwavable=True,
+        cookable=False, freezable=False,
+        objaverse=dict(scale=0.64),
+    ),
+    # plate_17
+    small_plate_3=dict( # plate_2: oriental decoration, plate_3: white, plate_12: blue flat, plate_14: black dragon decoration, plate_17: target design w/ texture
+        types=("receptacle"),
+        graspable=True, washable=True, microwavable=True,
+        cookable=False, freezable=False,
+        objaverse=dict(scale=0.62),
+    ),
+    medium_plate_1=dict(
         types=("receptacle"),
         graspable=True,
         washable=True,
@@ -975,10 +1144,38 @@ OBJ_CATEGORIES = dict(
         cookable=False,
         freezable=False,
         aigen=dict(
-            scale=1.65,
+            scale=1.45, #1.65
         ),
         objaverse=dict(
-            scale=1.35,
+            scale=1.15, #1.35
+        ),
+    ),
+    medium_plate_2=dict(
+        types=("receptacle"),
+        graspable=True,
+        washable=True,
+        microwavable=True,
+        cookable=False,
+        freezable=False,
+        aigen=dict(
+            scale=1.45, #1.65
+        ),
+        objaverse=dict(
+            scale=1.15, #1.35
+        ),
+    ),
+    large_plate=dict(
+        types=("receptacle"),
+        graspable=True,
+        washable=True,
+        microwavable=True,
+        cookable=False,
+        freezable=False,
+        aigen=dict(
+            scale=1.45, #1.65
+        ),
+        objaverse=dict(
+            scale=1.3, #1.35
         ),
     ),
     potato=dict(
@@ -1094,7 +1291,56 @@ OBJ_CATEGORIES = dict(
         aigen=dict(
             scale=1.5,
         ),
-        objaverse=dict(),
+        objaverse=dict(
+            scale=0.95,
+            # include 0, 2, 4, 6, 8, 9, 12, 17, 19
+            exclude=[
+                # "spoon_0",
+                "spoon_1",
+                # "spoon_2",
+                "spoon_3",
+                # "spoon_4", # base rotation seems to be off
+                "spoon_5",
+                # "spoon_6",    # could remove (flat)
+                "spoon_7",
+                # "spoon_8",    # shiny
+                "spoon_9",    # could remove (very flat)
+                "spoon_10",
+                "spoon_11",
+                # "spoon_12", # ornate design
+                "spoon_13",     # curved backward
+                "spoon_14", # very big cup
+                "spoon_15", # flat handle, could be used
+                "spoon_16", # small cup
+                # "spoon_17", # small spoon, big cup
+                "spoon_18",
+                # "spoon_19", # very polygonal
+                "spoon_20", # wooden
+                "spoon_21", # flimsy
+                "spoon_22",
+                "spoon_23",
+            ],
+        ),
+    ),
+    spoon_1=dict(
+        types=("utensil"),graspable=True,washable=True,microwavable=True,
+        cookable=True,freezable=False,aigen=dict(scale=1.5,),
+        objaverse=dict(scale=0.95,),
+    ),
+    spoon_2=dict(
+        types=("utensil"),graspable=True,washable=True,microwavable=True,
+        cookable=True,freezable=False,aigen=dict(scale=1.5,),
+        objaverse=dict(scale=0.95,),
+    ),
+    spoon_3=dict(
+        types=("utensil"),graspable=True,washable=True,microwavable=True,
+        cookable=True,freezable=False,aigen=dict(scale=1.5,),
+        objaverse=dict(scale=0.90,),
+    ),
+    spoon_4=dict(
+        types=("utensil"),graspable=True,washable=True,microwavable=True,
+        cookable=True,freezable=False,aigen=dict(scale=1.5,),
+        objaverse=dict(scale=0.95,),
     ),
     spray=dict(
         types=("cleaner"),

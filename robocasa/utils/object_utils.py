@@ -275,7 +275,10 @@ def objs_intersect(
 
         # noramlize length of normals
         for normal in face_normals:
-            normal = np.array(normal) / np.linalg.norm(normal)
+            norm_length = np.linalg.norm(normal)
+            if norm_length < 1e-10:  # Skip degenerate normals
+                continue
+            normal = np.array(normal) / norm_length
 
             obj_projs = [np.dot(p, normal) for p in obj_points]
             other_obj_projs = [np.dot(p, normal) for p in other_obj_points]

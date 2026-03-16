@@ -63,6 +63,46 @@ room:
       size: [3.15, 1.5, 0.1]
       # pos: [2.15, -9.28, 1.5]
       pos: [2.15, -9.1, 1.5]
+    
+    # - name: obj_pos_1
+    #   type: wall
+
+    #   backing: false
+    #   wall_side: back   # whether backing is extended on the left/right side
+    #   backing_extended: [false, false]
+    #   size: [0.02, 0.02, 0.02]
+    #   # pos: [2.15, -9.28, 1.5]
+    #   pos: [1.77, -1.742, 0.7]
+
+    # - name: obj_pos_2
+    #   type: wall
+
+    #   backing: false
+    #   wall_side: back   # whether backing is extended on the left/right side
+    #   backing_extended: [false, false]
+    #   size: [0.02, 0.02, 0.02]
+    #   # pos: [2.15, -9.28, 1.5]
+    #   pos: [2.046, -1.688, 0.4]
+    
+    # - name: obj_pos_3_cup
+    #   type: wall
+
+    #   backing: false
+    #   wall_side: back   # whether backing is extended on the left/right side
+    #   backing_extended: [false, false]
+    #   size: [0.02, 0.02, 0.02]
+    #   # pos: [2.15, -9.28, 1.5]
+    #   pos: [1.726, -1.744, 0.7]
+
+    # - name: obj_pos_4_cup
+    #   type: wall
+
+    #   backing: false
+    #   wall_side: back   # whether backing is extended on the left/right side
+    #   backing_extended: [false, false]
+    #   size: [0.02, 0.02, 0.02]
+    #   # pos: [2.15, -9.28, 1.5]
+    #   pos: [1.726, -1.636, 0.7]
       
 
   floor:
@@ -362,11 +402,14 @@ island_group:
     - name: dishwasher
       type: dishwasher_custom
       
-      size: [0.6, 0.6, 0.83]
+      size: [null, null, 0.90]
+      offset: [-0.043, 0, -0.05]
+      # pos: [0, 0, -0.10]
+      # size: [0.6, 0.6, 0.83]
       # size: [0.5, 0.5, 0.89]
       align_to: island_stack_1
       side: right
-      alignment: top_back
+      alignment: bottom
 
     - name: island_panel_cab_right
       type: stack
@@ -411,6 +454,14 @@ island_group:
 
       size: [2.35, 0.1, 0.89]
       pos: [0, 1.2, 0.445]
+
+    # - name: toaster
+    #   type: toaster
+
+    #   placement:
+    #     size: [0.2, 0.2]
+    #     pos: [1.8, -1.5, 2.4]
+    #     rotation: [0, 0]
 
   # island_accessories:
   #   - name: plant

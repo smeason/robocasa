@@ -1,0 +1,22 @@
+{
+  "image": "rgb/00001.png",
+  "depth": "depth/00001.npy",
+  "mask": "mask/00001.png",
+  "cam_intrinsics": {"fx": 400.0, "fy": 400.0, "cx": 128.0, "cy":128.0, "w":256, "h":256},
+  "cam_extrinsics": {
+    "cam_pos_world": [0.5, -0.1, 1.2],
+    "cam_quat_world": [0.707, 0.0, 0.707, 0.0],   // (w,x,y,z)
+    "cam_R_c2w": [[],[],[]]
+  },
+  "obj_pose_cam": { // object pose in camera frame
+    "t": [0.12, -0.03, 0.75],                    
+    "quat": [0.99, 0.01, 0.02, 0.03]             
+  },
+  "obj_pose_rack": { "t": [...], "quat": [...] },
+  "obj_pose_world": { "t": [...], "quat": [...] },
+  "rack_pose_world": { "t": [...], "quat": [...] },
+  "gravity vector / normal vector": [0,0,0,0],
+  "object_type": "medium plate / small_plate / mug / cup / spoon / fork, etc.",
+  
+  "meta": {"seed":12345}
+}

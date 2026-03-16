@@ -221,7 +221,7 @@ def sample_kitchen_object(
 
         # check if object size is within bounds
         mjcf_path = info["mjcf_path"]
-        print("DEBUG: MJCF path", mjcf_path)
+        # print("DEBUG: MJCF path", mjcf_path)
         tree = ET.parse(mjcf_path)
         root = tree.getroot()
         bottom = string_to_array(
@@ -402,6 +402,9 @@ def sample_kitchen_object_helper(
                 else:
                     raise ValueError
             choices[reg] = reg_choices
+
+        # print(f"choices[reg] {choices[reg]}")
+        # print(f"obj_registries {obj_registries}")
 
         chosen_reg = rng.choice(
             obj_registries,

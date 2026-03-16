@@ -35,6 +35,12 @@ LAYOUT_CAMS = {
         azimuth=89.70301806083651,
         elevation=-18.02177994296577,
     ),
+    "dishwasher": dict(
+        lookat=[1.5, -0.5, 0.8],  # Point towards dishwasher location
+        distance=2.5,
+        azimuth=90,
+        elevation=-20,
+    ),
 }
 
 DEFAULT_LAYOUT_CAM = {
@@ -88,6 +94,44 @@ CAM_CONFIGS = dict(
             pos=[0.05, 0, 0],
             quat=[0, 0.707107, 0.707107, 0],
             parent_body="robot0_right_hand",
+        ),
+        dishwasher_view=dict(
+            pos=[-1.0, 0, 1.3],
+            quat=[0.0, 0.0, 0.0, 1.0],  # Rotate to face dishwasher
+            camera_attribs=dict(mode="targetbody", target="dishwasher_island_group_body", fovy="90"),
+            parent_body="dishwasher_island_group_body",
+        ),
+        dishwasher_top_rack_view=dict(
+            pos=[-0.4, 0, 1.0], # x is front-back direction relative to dishwasher, y is side-to-side, z is up and down
+            # later can change z to use top_rack z position
+            quat=[0.0, 1.0, 0.0, 0.0],  # Rotate to face dishwasher
+            camera_attribs=dict(mode="targetbodycom", target="dishwasher_island_group_top_rack", fovy="90"),
+            parent_body="dishwasher_island_group_top_rack",
+            range_x=(-0.1, -0.37),
+            range_y=(-0.4, 0.4),
+            range_z=(1.07, 1.24),
+        ),
+        dishwasher_mid_rack_view=dict(
+            pos=[-0.4, 0, 0.82],
+            quat=[0.0, 1.0, 0.0, 0.0],  # Rotate to face dishwasher
+            camera_attribs=dict(mode="targetbodycom", target="dishwasher_island_group_mid_rack", fovy="90"),
+            parent_body="dishwasher_island_group_mid_rack",
+            range_x=(-0.1, -0.37),
+            range_y=(-0.4, 0.4),
+            range_z=(0.97, 1.12),
+        ),
+        dishwasher_bot_rack_view=dict(
+            pos=[-0.4, 0, 0.6],
+            quat=[0.0, 1.0, 0.0, 0.0],  # Rotate to face dishwasher
+            camera_attribs=dict(mode="targetbodycom", target="dishwasher_island_group_bot_rack", fovy="75"),
+            parent_body="dishwasher_island_group_bot_rack",
+            range_x=(-0.3, -0.37),
+            range_y=(-0.40, 0.40),
+            range_z=(0.75, 0.87),
+            range_x_side=(-0.1, -0.3),
+            range_y_side=(-0.45, 0.45),
+            range_z_side=(0.80, 0.92),
+            range_y_threshold=0.3,
         ),
     ),
     ### Add robot specific configs here ####

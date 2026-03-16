@@ -1,0 +1,1196 @@
+{
+    "behavior": "dishwasher_pick",
+    "num_bot_plates": 0,
+    "num_mid_plates": 0,
+    "num_mid_glass_cups": 0,
+    "num_mid_mugs": 0,
+    "num_mid_teacoffee_cups": 0,
+    "num_mid_small_plates": 0,
+    "num_mid_small_bowls": 0,
+    "num_top_utensils": 0,
+    "num_top_forks": 0,
+    "num_top_spoons": 0,
+    "num_top_knifes": 0,
+    "offsets": {
+        "medium_plate_1": [
+            0,
+            0,
+            0
+        ],
+        "medium_plate_2": [
+            -0.03,
+            -0.25,
+            0
+        ],
+        "small_plate_1": [
+            0,
+            -0.24,
+            0
+        ],
+        "small_plate_2": [
+            0,
+            -0.4,
+            0
+        ],
+        "small_plate_3": [
+            -0.07,
+            0.13,
+            0
+        ],
+        "glass_cup_1": [
+            0,
+            0,
+            0
+        ],
+        "glass_cup_2": [
+            0,
+            0,
+            0
+        ],
+        "glass_cup_3": [
+            0,
+            0,
+            0
+        ],
+        "small_cup_1": [
+            0,
+            0,
+            0
+        ],
+        "small_cup_2": [
+            0,
+            0,
+            0
+        ],
+        "mug_1": [
+            0,
+            0,
+            0
+        ],
+        "mug_2": [
+            -0.02,
+            0.27,
+            0
+        ],
+        "mug_5": [
+            0,
+            0.15,
+            0
+        ],
+        "mug_8": [
+            0,
+            0,
+            0
+        ],
+        "mug_13": [
+            0,
+            0,
+            0
+        ],
+        "mug_17": [
+            0,
+            0,
+            0
+        ],
+        "spoon_1": [
+            0.1,
+            -0.12,
+            0
+        ],
+        "spoon_2": [
+            0,
+            -0.12,
+            0
+        ],
+        "spoon_3": [
+            0.1,
+            -0.19,
+            0.5
+        ],
+        "spoon_4": [
+            0,
+            0,
+            0
+        ],
+        "fork_1": [
+            0.3,
+            0.12,
+            0
+        ],
+        "fork_2": [
+            0,
+            -0.1,
+            -0.3
+        ],
+        "fork_3": [
+            0.04,
+            0.13,
+            0.1
+        ],
+        "fork_4": [
+            0.21,
+            0.13,
+            0.5
+        ]
+    },
+    "rot_offsets": {
+        "medium_plate_1": [
+            0,
+            0,
+            0
+        ],
+        "medium_plate_2": [
+            0,
+            0,
+            0
+        ],
+        "small_plate_1": [
+            0,
+            0,
+            0
+        ],
+        "small_plate_2": [
+            0,
+            0,
+            0
+        ],
+        "small_plate_3": [
+            0.15,
+            0,
+            0
+        ],
+        "glass_cup_1": [
+            0,
+            0,
+            0
+        ],
+        "glass_cup_2": [
+            0,
+            0,
+            0
+        ],
+        "glass_cup_3": [
+            0,
+            0,
+            0
+        ],
+        "small_cup_1": [
+            0,
+            0,
+            0
+        ],
+        "small_cup_2": [
+            0,
+            0,
+            0
+        ],
+        "mug_1": [
+            0,
+            0,
+            0
+        ],
+        "mug_2": [
+            0,
+            0,
+            0
+        ],
+        "mug_5": [
+            0,
+            0,
+            0
+        ],
+        "mug_8": [
+            0,
+            0,
+            0
+        ],
+        "mug_13": [
+            0,
+            0,
+            0
+        ],
+        "mug_17": [
+            0,
+            0,
+            0
+        ],
+        "spoon_1": [
+            0,
+            0,
+            0
+        ],
+        "spoon_2": [
+            0,
+            0,
+            0
+        ],
+        "spoon_3": [
+            0,
+            0.15,
+            0
+        ],
+        "spoon_4": [
+            0,
+            0,
+            0
+        ],
+        "fork_1": [
+            0,
+            0,
+            0
+        ],
+        "fork_2": [
+            0,
+            0,
+            0
+        ],
+        "fork_3": [
+            0,
+            0.13,
+            0
+        ],
+        "fork_4": [
+            0,
+            0.13,
+            0
+        ]
+    },
+    "json_data": {
+        "top": [],
+        "top_meta": {
+            "object_poses": {}
+        },
+        "mid": [],
+        "mid_meta": {
+            "object_poses": {}
+        },
+        "bot": [],
+        "bot_meta": {
+            "object_poses": {}
+        }
+    },
+    "init_robot_base_pos": <robocasa.models.fixtures.sink.Sink object at 0x0000023EA81FA1A0>,
+    "placement_initializer": None,
+    "obj_registries": ("objaverse",),
+    "obj_instance_split": None,
+    "layout_and_style_ids": [(1,
+        0)
+    ],
+    "generative_textures": None,
+    "use_distractors": False,
+    "translucent_robot": False,
+    "randomize_cameras": False,
+    "_cam_configs": {
+        "robot0_agentview_center": {
+            "pos": [
+                -0.6,
+                0.0,
+                1.15
+            ],
+            "quat": [
+                0.636945903301239,
+                0.3325185477733612,
+                -0.3199238181114197,
+                -0.6175596117973328
+            ],
+            "parent_body": "mobilebase0_support"
+        },
+        "robot0_agentview_left": {
+            "pos": [
+                -0.5,
+                0.35,
+                1.05
+            ],
+            "quat": [
+                0.55623853,
+                0.29935253,
+                -0.37678665,
+                -0.6775092
+            ],
+            "camera_attribs": {
+                "fovy": "60"
+            },
+            "parent_body": "mobilebase0_support"
+        },
+        "robot0_agentview_right": {
+            "pos": [
+                -0.5,
+                -0.35,
+                1.05
+            ],
+            "quat": [
+                0.6775091886520386,
+                0.3767866790294647,
+                -0.2993525564670563,
+                -0.55623859167099
+            ],
+            "camera_attribs": {
+                "fovy": "60"
+            },
+            "parent_body": "mobilebase0_support"
+        },
+        "robot0_frontview": {
+            "pos": [
+                -0.5,
+                0,
+                0.95
+            ],
+            "quat": [
+                0.6088936924934387,
+                0.3814677894115448,
+                -0.3673907518386841,
+                -0.5905545353889465
+            ],
+            "camera_attribs": {
+                "fovy": "60"
+            },
+            "parent_body": "mobilebase0_support"
+        },
+        "robot0_eye_in_hand": {
+            "pos": [
+                0.05,
+                0,
+                0
+            ],
+            "quat": [
+                0,
+                0.707107,
+                0.707107,
+                0
+            ],
+            "parent_body": "robot0_right_hand"
+        },
+        "dishwasher_view": {
+            "pos": [
+                -1.0,
+                0,
+                1.3
+            ],
+            "quat": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+            ],
+            "camera_attribs": {
+                "mode": "targetbody",
+                "target": "dishwasher_island_group_body",
+                "fovy": "90"
+            },
+            "parent_body": "dishwasher_island_group_body"
+        },
+        "dishwasher_top_rack_view": {
+            "pos": [
+                -0.4,
+                0,
+                1.0
+            ],
+            "quat": [
+                0.0,
+                1.0,
+                0.0,
+                0.0
+            ],
+            "camera_attribs": {
+                "mode": "targetbodycom",
+                "target": "dishwasher_island_group_top_rack",
+                "fovy": "90"
+            },
+            "parent_body": "dishwasher_island_group_top_rack",
+            "range_x": (-0.1,
+            -0.37),
+            "range_y": (-0.4,
+            0.4),
+            "range_z": (1.07,
+            1.24)
+        },
+        "dishwasher_mid_rack_view": {
+            "pos": [
+                -0.4,
+                0,
+                0.82
+            ],
+            "quat": [
+                0.0,
+                1.0,
+                0.0,
+                0.0
+            ],
+            "camera_attribs": {
+                "mode": "targetbodycom",
+                "target": "dishwasher_island_group_mid_rack",
+                "fovy": "90"
+            },
+            "parent_body": "dishwasher_island_group_mid_rack",
+            "range_x": (-0.1,
+            -0.37),
+            "range_y": (-0.4,
+            0.4),
+            "range_z": (0.97,
+            1.12)
+        },
+        "dishwasher_bot_rack_view": {
+            "pos": [
+                -0.4,
+                0,
+                0.6
+            ],
+            "quat": [
+                0.0,
+                1.0,
+                0.0,
+                0.0
+            ],
+            "camera_attribs": {
+                "mode": "targetbodycom",
+                "target": "dishwasher_island_group_bot_rack",
+                "fovy": "75"
+            },
+            "parent_body": "dishwasher_island_group_bot_rack",
+            "range_x": (-0.3,
+            -0.37),
+            "range_y": (-0.4,
+            0.4),
+            "range_z": (0.75,
+            0.87),
+            "range_x_side": (-0.1,
+            -0.3),
+            "range_y_side": (-0.45,
+            0.45),
+            "range_z_side": (0.8,
+            0.92),
+            "range_y_threshold": 0.3
+        }
+    },
+    "use_object_obs": True,
+    "reward_scale": 1.0,
+    "reward_shaping": False,
+    "env_configuration": "default",
+    "num_robots": 1,
+    "robot_names": [
+        "PandaOmron"
+    ],
+    "robots": [<robosuite.robots.wheeled_robot.WheeledRobot object at 0x0000023EA8134BE0>
+    ],
+    "_action_dim": None,
+    "use_camera_obs": True,
+    "has_offscreen_renderer": True,
+    "camera_names": [
+        "dishwasher_view",
+        "dishwasher_top_rack_view",
+        "dishwasher_mid_rack_view",
+        "dishwasher_bot_rack_view"
+    ],
+    "num_cameras": 4,
+    "camera_heights": [
+        480,
+        480,
+        480,
+        480
+    ],
+    "camera_widths": [
+        480,
+        480,
+        480,
+        480
+    ],
+    "camera_depths": [True, True, True, True
+    ],
+    "camera_segmentations": [None, None, None, None
+    ],
+    "robot_configs": [
+        {
+            "composite_controller_config": {
+                "type": "BASIC",
+                "body_parts": {
+                    "right": {
+                        "type": "OSC_POSE",
+                        "input_max": 1,
+                        "input_min": -1,
+                        "output_max": [
+                            0.05,
+                            0.05,
+                            0.05,
+                            0.5,
+                            0.5,
+                            0.5
+                        ],
+                        "output_min": [
+                            -0.05,
+                            -0.05,
+                            -0.05,
+                            -0.5,
+                            -0.5,
+                            -0.5
+                        ],
+                        "kp": 150,
+                        "damping_ratio": 1,
+                        "impedance_mode": "fixed",
+                        "kp_limits": [
+                            0,
+                            300
+                        ],
+                        "damping_ratio_limits": [
+                            0,
+                            10
+                        ],
+                        "position_limits": None,
+                        "orientation_limits": None,
+                        "uncouple_pos_ori": True,
+                        "input_type": "delta",
+                        "input_ref_frame": "base",
+                        "interpolation": None,
+                        "ramp_ratio": 0.2,
+                        "gripper": {
+                            "type": "GRIP"
+                        }
+                    },
+                    "left": {
+                        "type": "OSC_POSE",
+                        "input_max": 1,
+                        "input_min": -1,
+                        "output_max": [
+                            0.05,
+                            0.05,
+                            0.05,
+                            0.5,
+                            0.5,
+                            0.5
+                        ],
+                        "output_min": [
+                            -0.05,
+                            -0.05,
+                            -0.05,
+                            -0.5,
+                            -0.5,
+                            -0.5
+                        ],
+                        "kp": 150,
+                        "damping_ratio": 1,
+                        "impedance_mode": "fixed",
+                        "kp_limits": [
+                            0,
+                            300
+                        ],
+                        "damping_ratio_limits": [
+                            0,
+                            10
+                        ],
+                        "position_limits": None,
+                        "orientation_limits": None,
+                        "uncouple_pos_ori": True,
+                        "input_type": "delta",
+                        "input_ref_frame": "base",
+                        "interpolation": None,
+                        "ramp_ratio": 0.2,
+                        "gripper": {
+                            "type": "GRIP"
+                        }
+                    },
+                    "torso": {
+                        "type": "JOINT_POSITION",
+                        "input_max": 1,
+                        "input_min": -1,
+                        "output_max": 0.5,
+                        "output_min": -0.5,
+                        "kd": 200,
+                        "kv": 200,
+                        "kp": 1000,
+                        "velocity_limits": [
+                            -1,
+                            1
+                        ],
+                        "kp_limits": [
+                            0,
+                            1000
+                        ],
+                        "interpolation": None,
+                        "ramp_ratio": 0.2
+                    },
+                    "head": {
+                        "type": "JOINT_POSITION",
+                        "input_max": 1,
+                        "input_min": -1,
+                        "output_max": 0.5,
+                        "output_min": -0.5,
+                        "kd": 200,
+                        "kv": 200,
+                        "kp": 1000,
+                        "velocity_limits": [
+                            -1,
+                            1
+                        ],
+                        "kp_limits": [
+                            0,
+                            1000
+                        ],
+                        "interpolation": None,
+                        "ramp_ratio": 0.2
+                    },
+                    "base": {
+                        "type": "JOINT_VELOCITY",
+                        "interpolation": "null"
+                    },
+                    "legs": {
+                        "type": "JOINT_POSITION",
+                        "input_max": 1,
+                        "input_min": -1,
+                        "output_max": 0.5,
+                        "output_min": -0.5,
+                        "kd": 200,
+                        "kv": 200,
+                        "kp": 1000,
+                        "velocity_limits": [
+                            -1,
+                            1
+                        ],
+                        "kp_limits": [
+                            0,
+                            1000
+                        ],
+                        "interpolation": None,
+                        "ramp_ratio": 0.2
+                    }
+                },
+                "composite_controller_specific_configs": {
+                    "body_part_ordering": [
+                        "right",
+                        "right_gripper",
+                        "base",
+                        "torso"
+                    ]
+                }
+            },
+            "base_type": "OmronMobileBaseCustom",
+            "initialization_noise": "default",
+            "control_freq": 20,
+            "lite_physics": True,
+            "gripper_type": "JacoThreeFingerGripper"
+        }
+    ],
+    "has_renderer": True,
+    "render_camera": None,
+    "render_collision_mesh": False,
+    "render_visual_mesh": True,
+    "render_gpu_device_id": -1,
+    "viewer": None,
+    "_observables": {},
+    "_obs_cache": {},
+    "control_freq": 20,
+    "lite_physics": True,
+    "horizon": 1000,
+    "ignore_done": True,
+    "hard_reset": True,
+    "_xml_processors": [<bound method Kitchen.edit_model_xml of <robocasa.environments.kitchen.single_stage.kitchen_dishwasher.PnPDishwasher object at 0x0000023EA7FA2020>>
+    ],
+    "model": <robosuite.models.tasks.manipulation_task.ManipulationTask object at 0x0000023EA81F8C70>,
+    "cur_time": None,
+    "model_timestep": None,
+    "control_timestep": None,
+    "deterministic_reset": False,
+    "renderer": "mjviewer",
+    "renderer_config": {
+        "cam_config": {
+            "lookat": [
+                2.66147999,
+                -1.00162429,
+                1.2425155
+            ],
+            "distance": 3.7958766287746255,
+            "azimuth": 89.75784013699234,
+            "elevation": -15.177406642875091
+        }
+    },
+    "seed": None,
+    "rng": Generator(PCG64) at 0x23EA80C5D20,
+    "_ep_meta": {},
+    "layout_id": 1,
+    "style_id": 0,
+    "_curr_gen_fixtures": None,
+    "mujoco_arena": <robocasa.models.scenes.kitchen_arena.KitchenArena object at 0x0000023EA8134B20>,
+    "fixture_cfgs": [
+        {
+            "name": "wall_room",
+            "model": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81FC8B0>,
+            "type": "fixture"
+        },
+        {
+            "name": "wall_backing_room",
+            "model": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81F81C0>,
+            "type": "fixture"
+        },
+        {
+            "name": "wall_left_room",
+            "model": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81FC310>,
+            "type": "fixture"
+        },
+        {
+            "name": "wall_left_backing_room",
+            "model": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81F8520>,
+            "type": "fixture"
+        },
+        {
+            "name": "wall_right_room",
+            "model": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81FC2E0>,
+            "type": "fixture"
+        },
+        {
+            "name": "wall_right_backing_room",
+            "model": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81F91B0>,
+            "type": "fixture"
+        },
+        {
+            "name": "back_wall_room",
+            "model": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81FCAC0>,
+            "type": "fixture"
+        },
+        {
+            "name": "back_wall_backing_room",
+            "model": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81F8130>,
+            "type": "fixture"
+        },
+        {
+            "name": "floor_room",
+            "model": <robocasa.models.fixtures.others.Floor object at 0x0000023EA81F9000>,
+            "type": "fixture"
+        },
+        {
+            "name": "floor_backing_room",
+            "model": <robocasa.models.fixtures.others.Floor object at 0x0000023EA81F8640>,
+            "type": "fixture"
+        },
+        {
+            "name": "outlet_room",
+            "model": <robocasa.models.fixtures.accessories.WallAccessory object at 0x0000023EA81F8370>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "outlet_2_room",
+            "model": <robocasa.models.fixtures.accessories.WallAccessory object at 0x0000023EA81F89D0>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "light_switch_room",
+            "model": <robocasa.models.fixtures.accessories.WallAccessory object at 0x0000023EA81F8880>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "light_switch_2_room",
+            "model": <robocasa.models.fixtures.accessories.WallAccessory object at 0x0000023EA81F8AF0>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "utensil_rack_room",
+            "model": <robocasa.models.fixtures.accessories.WallAccessory object at 0x0000023EA81F8340>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "counter_main_main_group",
+            "model": <robocasa.models.fixtures.counter.Counter object at 0x0000023EA81F9420>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stovetop_main_group",
+            "model": <robocasa.models.fixtures.stove.Stovetop object at 0x0000023EA81F9180>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "counter_1_main_group",
+            "model": <robocasa.models.fixtures.counter.Counter object at 0x0000023EA81FA170>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "counter_2_main_group",
+            "model": <robocasa.models.fixtures.counter.Counter object at 0x0000023EA81F9720>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "bottom_main_group_base",
+            "model": <robocasa.models.fixtures.others.Box object at 0x0000023EA81FC790>,
+            "type": "fixture"
+        },
+        {
+            "name": "bottom_main_group_1",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81F8700>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "bottom_main_group_2",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FC160>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "oven_main_group",
+            "model": <robocasa.models.fixtures.stove.Oven object at 0x0000023EA81FCCD0>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "oven_housing_main_group",
+            "model": <robocasa.models.fixtures.cabinets.HousingCabinet object at 0x0000023EA81F9750>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "microwave_main_group",
+            "model": <robocasa.models.fixtures.microwave.Microwave object at 0x0000023EA81F9600>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "micro_housing_main_group",
+            "model": <robocasa.models.fixtures.cabinets.HousingCabinet object at 0x0000023EA81FC040>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "top_main_group",
+            "model": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81F8A90>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "fridge_main_group",
+            "model": <robocasa.models.fixtures.fridge.Fridge object at 0x0000023EA81F88E0>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "fridge_housing_main_group",
+            "model": <robocasa.models.fixtures.cabinets.HousingCabinet object at 0x0000023EA81FC910>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "fridge_top_main_group",
+            "model": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81FA440>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "cab_main_main_group",
+            "model": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81FC760>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "hood_main_group",
+            "model": <robocasa.models.fixtures.hood.Hood object at 0x0000023EA81FDB70>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "shelves_main_group",
+            "model": <robocasa.models.fixtures.cabinets.OpenCabinet object at 0x0000023EA81F8490>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "cab_2_main_group",
+            "model": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81FC640>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stack_3_main_group_base",
+            "model": <robocasa.models.fixtures.others.Box object at 0x0000023EA81F95D0>,
+            "type": "fixture"
+        },
+        {
+            "name": "stack_3_main_group_1",
+            "model": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81FC9D0>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stack_3_main_group_2",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81F8FA0>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stack_3_main_group_3",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FCFA0>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stack_4_main_group_base",
+            "model": <robocasa.models.fixtures.others.Box object at 0x0000023EA81F9900>,
+            "type": "fixture"
+        },
+        {
+            "name": "stack_4_main_group_1",
+            "model": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81FCE80>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stack_4_main_group_2",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FA020>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stack_4_main_group_3",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FCE20>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stack_5_main_group_base",
+            "model": <robocasa.models.fixtures.others.Box object at 0x0000023EA81F83D0>,
+            "type": "fixture"
+        },
+        {
+            "name": "stack_5_main_group_1",
+            "model": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81FD0C0>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stack_5_main_group_2",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81F9D50>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stack_5_main_group_3",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FC970>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stack_6_main_group_base",
+            "model": <robocasa.models.fixtures.others.Box object at 0x0000023EA81F9930>,
+            "type": "fixture"
+        },
+        {
+            "name": "stack_6_main_group_1",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FCE50>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stack_6_main_group_2",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81F9B40>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stack_6_main_group_3",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FC6A0>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stack_6_main_group_4",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81F87F0>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "sink_island_group",
+            "model": <robocasa.models.fixtures.sink.Sink object at 0x0000023EA81FA1A0>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "island_counter_island_group",
+            "model": <robocasa.models.fixtures.counter.Counter object at 0x0000023EA81FC070>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "island_stack_1_island_group_base",
+            "model": <robocasa.models.fixtures.others.Box object at 0x0000023EA81F8E50>,
+            "type": "fixture"
+        },
+        {
+            "name": "island_stack_1_island_group_1",
+            "model": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81FC190>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "island_stack_1_island_group_2",
+            "model": <robocasa.models.fixtures.cabinets.PanelCabinet object at 0x0000023EA81FB580>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "dishwasher_island_group",
+            "model": <robocasa.models.fixtures.dishwasher_custom.DishwasherCustom object at 0x0000023EA81FAC50>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "island_panel_cab_right_island_group_base",
+            "model": <robocasa.models.fixtures.others.Box object at 0x0000023EA81FF070>,
+            "type": "fixture"
+        },
+        {
+            "name": "island_panel_cab_right_island_group_1",
+            "model": <robocasa.models.fixtures.cabinets.PanelCabinet object at 0x0000023EA81FA980>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "island_cab_left_island_group_base",
+            "model": <robocasa.models.fixtures.others.Box object at 0x0000023EA81FE290>,
+            "type": "fixture"
+        },
+        {
+            "name": "island_cab_left_island_group_1",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FBE50>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "island_cab_left_island_group_2",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FD000>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "island_cab_left_island_group_3",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FBD30>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "island_cab_left_island_group_4",
+            "model": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FD1B0>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "island_panel_cab_left_island_group_base",
+            "model": <robocasa.models.fixtures.others.Box object at 0x0000023EA81FA890>,
+            "type": "fixture"
+        },
+        {
+            "name": "island_panel_cab_left_island_group_1",
+            "model": <robocasa.models.fixtures.cabinets.PanelCabinet object at 0x0000023EA81FD2A0>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "island_base_box_island_group",
+            "model": <robocasa.models.fixtures.others.Box object at 0x0000023EA81F9F90>,
+            "type": "fixture"
+        },
+        {
+            "name": "stool_1_island_group",
+            "model": <robocasa.models.fixtures.accessories.Stool object at 0x0000023EA81F94B0>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stool_2_island_group",
+            "model": <robocasa.models.fixtures.accessories.Stool object at 0x0000023EA81FB520>,
+            "type": "fixture",
+            "placement": None
+        },
+        {
+            "name": "stool_3_island_group",
+            "model": <robocasa.models.fixtures.accessories.Stool object at 0x0000023EA81FAD70>,
+            "type": "fixture",
+            "placement": None
+        }
+    ],
+    "fixtures": {
+        "wall_room": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81FC8B0>,
+        "wall_backing_room": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81F81C0>,
+        "wall_left_room": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81FC310>,
+        "wall_left_backing_room": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81F8520>,
+        "wall_right_room": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81FC2E0>,
+        "wall_right_backing_room": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81F91B0>,
+        "back_wall_room": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81FCAC0>,
+        "back_wall_backing_room": <robocasa.models.fixtures.others.Wall object at 0x0000023EA81F8130>,
+        "floor_room": <robocasa.models.fixtures.others.Floor object at 0x0000023EA81F9000>,
+        "floor_backing_room": <robocasa.models.fixtures.others.Floor object at 0x0000023EA81F8640>,
+        "outlet_room": <robocasa.models.fixtures.accessories.WallAccessory object at 0x0000023EA81F8370>,
+        "outlet_2_room": <robocasa.models.fixtures.accessories.WallAccessory object at 0x0000023EA81F89D0>,
+        "light_switch_room": <robocasa.models.fixtures.accessories.WallAccessory object at 0x0000023EA81F8880>,
+        "light_switch_2_room": <robocasa.models.fixtures.accessories.WallAccessory object at 0x0000023EA81F8AF0>,
+        "utensil_rack_room": <robocasa.models.fixtures.accessories.WallAccessory object at 0x0000023EA81F8340>,
+        "counter_main_main_group": <robocasa.models.fixtures.counter.Counter object at 0x0000023EA81F9420>,
+        "stovetop_main_group": <robocasa.models.fixtures.stove.Stovetop object at 0x0000023EA81F9180>,
+        "counter_1_main_group": <robocasa.models.fixtures.counter.Counter object at 0x0000023EA81FA170>,
+        "counter_2_main_group": <robocasa.models.fixtures.counter.Counter object at 0x0000023EA81F9720>,
+        "bottom_main_group_base": <robocasa.models.fixtures.others.Box object at 0x0000023EA81FC790>,
+        "bottom_main_group_1": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81F8700>,
+        "bottom_main_group_2": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FC160>,
+        "oven_main_group": <robocasa.models.fixtures.stove.Oven object at 0x0000023EA81FCCD0>,
+        "oven_housing_main_group": <robocasa.models.fixtures.cabinets.HousingCabinet object at 0x0000023EA81F9750>,
+        "microwave_main_group": <robocasa.models.fixtures.microwave.Microwave object at 0x0000023EA81F9600>,
+        "micro_housing_main_group": <robocasa.models.fixtures.cabinets.HousingCabinet object at 0x0000023EA81FC040>,
+        "top_main_group": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81F8A90>,
+        "fridge_main_group": <robocasa.models.fixtures.fridge.Fridge object at 0x0000023EA81F88E0>,
+        "fridge_housing_main_group": <robocasa.models.fixtures.cabinets.HousingCabinet object at 0x0000023EA81FC910>,
+        "fridge_top_main_group": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81FA440>,
+        "cab_main_main_group": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81FC760>,
+        "hood_main_group": <robocasa.models.fixtures.hood.Hood object at 0x0000023EA81FDB70>,
+        "shelves_main_group": <robocasa.models.fixtures.cabinets.OpenCabinet object at 0x0000023EA81F8490>,
+        "cab_2_main_group": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81FC640>,
+        "stack_3_main_group_base": <robocasa.models.fixtures.others.Box object at 0x0000023EA81F95D0>,
+        "stack_3_main_group_1": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81FC9D0>,
+        "stack_3_main_group_2": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81F8FA0>,
+        "stack_3_main_group_3": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FCFA0>,
+        "stack_4_main_group_base": <robocasa.models.fixtures.others.Box object at 0x0000023EA81F9900>,
+        "stack_4_main_group_1": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81FCE80>,
+        "stack_4_main_group_2": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FA020>,
+        "stack_4_main_group_3": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FCE20>,
+        "stack_5_main_group_base": <robocasa.models.fixtures.others.Box object at 0x0000023EA81F83D0>,
+        "stack_5_main_group_1": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81FD0C0>,
+        "stack_5_main_group_2": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81F9D50>,
+        "stack_5_main_group_3": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FC970>,
+        "stack_6_main_group_base": <robocasa.models.fixtures.others.Box object at 0x0000023EA81F9930>,
+        "stack_6_main_group_1": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FCE50>,
+        "stack_6_main_group_2": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81F9B40>,
+        "stack_6_main_group_3": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FC6A0>,
+        "stack_6_main_group_4": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81F87F0>,
+        "sink_island_group": <robocasa.models.fixtures.sink.Sink object at 0x0000023EA81FA1A0>,
+        "island_counter_island_group": <robocasa.models.fixtures.counter.Counter object at 0x0000023EA81FC070>,
+        "island_stack_1_island_group_base": <robocasa.models.fixtures.others.Box object at 0x0000023EA81F8E50>,
+        "island_stack_1_island_group_1": <robocasa.models.fixtures.cabinets.HingeCabinet object at 0x0000023EA81FC190>,
+        "island_stack_1_island_group_2": <robocasa.models.fixtures.cabinets.PanelCabinet object at 0x0000023EA81FB580>,
+        "dishwasher_island_group": <robocasa.models.fixtures.dishwasher_custom.DishwasherCustom object at 0x0000023EA81FAC50>,
+        "island_panel_cab_right_island_group_base": <robocasa.models.fixtures.others.Box object at 0x0000023EA81FF070>,
+        "island_panel_cab_right_island_group_1": <robocasa.models.fixtures.cabinets.PanelCabinet object at 0x0000023EA81FA980>,
+        "island_cab_left_island_group_base": <robocasa.models.fixtures.others.Box object at 0x0000023EA81FE290>,
+        "island_cab_left_island_group_1": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FBE50>,
+        "island_cab_left_island_group_2": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FD000>,
+        "island_cab_left_island_group_3": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FBD30>,
+        "island_cab_left_island_group_4": <robocasa.models.fixtures.cabinets.Drawer object at 0x0000023EA81FD1B0>,
+        "island_panel_cab_left_island_group_base": <robocasa.models.fixtures.others.Box object at 0x0000023EA81FA890>,
+        "island_panel_cab_left_island_group_1": <robocasa.models.fixtures.cabinets.PanelCabinet object at 0x0000023EA81FD2A0>,
+        "island_base_box_island_group": <robocasa.models.fixtures.others.Box object at 0x0000023EA81F9F90>,
+        "stool_1_island_group": <robocasa.models.fixtures.accessories.Stool object at 0x0000023EA81F94B0>,
+        "stool_2_island_group": <robocasa.models.fixtures.accessories.Stool object at 0x0000023EA81FB520>,
+        "stool_3_island_group": <robocasa.models.fixtures.accessories.Stool object at 0x0000023EA81FAD70>
+    },
+    "fxtr_placements": {},
+    "fixture_refs": {},
+    "dishwasher": <robocasa.models.fixtures.dishwasher_custom.DishwasherCustom object at 0x0000023EA81FAC50>,
+    "counter": <robocasa.models.fixtures.counter.Counter object at 0x0000023EA81FC070>,
+    "sink": <robocasa.models.fixtures.sink.Sink object at 0x0000023EA81FA1A0>,
+    "stool": <robocasa.models.fixtures.accessories.Stool object at 0x0000023EA81FB520>,
+    "stove": <robocasa.models.fixtures.stove.Stovetop object at 0x0000023EA81F9180>,
+    "dishwasher_init_pos": array([
+        1.92471698,
+        -2.27981224,  0.
+    ])
+}

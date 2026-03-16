@@ -19,6 +19,7 @@ from robosuite.environments.base import EnvMeta
 from scipy.spatial.transform import Rotation
 
 from robosuite.models.robots import PandaOmron
+from robosuite.models.bases.omron_mobile_base_custom import OmronMobileBaseCustom
 
 import robocasa
 import robocasa.macros as macros
@@ -67,6 +68,7 @@ _ROBOT_POS_OFFSETS: dict[str, list[float]] = {
     "G1": [0, -0.33, 0],
     "G1FixedLowerBody": [0, -0.33, 0],
     "GoogleRobot": [0, 0, 0],
+    "OmronMobileBaseCustom": [0, -0.05, 0]
 }
 
 
@@ -461,6 +463,9 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
         robot_model.set_base_xpos(robot_base_pos)
         robot_model.set_base_ori(robot_base_ori)
 
+        if self.behavior == 'dishwasher_pick':  # override method for custom dishwasher task
+            self._create_objects_simple()
+            return
         # create and place objects
         self._create_objects()
 
@@ -483,6 +488,28 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
             self._load_model()
             return
         self.object_placements = object_placements
+
+    def _create_objects_simple(self):
+        """
+        Creates and places objects in the kitchen environment.
+        Helper function called by _create_objects()
+        """
+        self.objects = {}
+        self.object_cfgs = self._get_obj_cfgs() # calls child class PnPDishwasher (custom_dishwasher)
+        addl_obj_cfgs = []
+        for obj_num, cfg in enumerate(self.object_cfgs):
+            cfg["type"] = "object"
+            if "name" not in cfg:
+                cfg["name"] = "obj_{}".format(obj_num + 1)
+            model, info = self._create_obj_simple(cfg)
+            cfg["info"] = info
+            self.objects[model.name] = model
+            self.model.merge_objects([model])
+
+            try_to_place_in = cfg["placement"].get("try_to_place_in", None)
+
+        # prepend the new object configs in
+        self.object_cfgs = addl_obj_cfgs + self.object_cfgs
 
     def _create_objects(self):
         """
@@ -551,6 +578,31 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
 
             # # remove objects that didn't get created
             # self.object_cfgs = [cfg for cfg in self.object_cfgs if "model" in cfg]
+
+    def _create_obj_simple(self, cfg):
+        """
+        Helper function for creating objects. For Custom Dishwasher
+        Called by _create_objects()
+        """
+
+        obj_groups = cfg.get("obj_groups", "all")
+        exclude_obj_groups = cfg.get("exclude_obj_groups", None)
+        object_kwargs, object_info = self.sample_object(
+            obj_groups,
+            exclude_groups=exclude_obj_groups,
+            graspable=cfg.get("graspable", None),
+            washable=cfg.get("washable", None),
+            microwavable=cfg.get("microwavable", None),
+            cookable=cfg.get("cookable", None),
+            freezable=cfg.get("freezable", None),
+            max_size=cfg.get("max_size", (None, None, None)),
+            object_scale=cfg.get("object_scale", None),
+        )
+        info = object_info
+
+        object = MJCFObject(name=cfg["name"], **object_kwargs)
+
+        return object, info
 
     def _create_obj(self, cfg):
         """
@@ -666,9 +718,18 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
         # apply robot-specific offset relative to the base fixture for x,y dims
         robot_model = self.robots[0].robot_model
         robot_class_name = robot_model.__class__.__name__
+        print("ROBOT MODEL", self.robot_configs[0]['base_type'])
         if robot_class_name in _ROBOT_POS_OFFSETS:
             for dimension in range(0, 2):
                 base_to_edge[dimension] += _ROBOT_POS_OFFSETS[robot_class_name][
+                    dimension
+                ]
+
+        robot_base_type = self.robot_configs[0]['base_type']
+        if robot_base_type == OmronMobileBaseCustom.__name__:
+            print("SETTING CUSTOM OFFSET")
+            for dimension in range(0, 2):
+                base_to_edge[dimension] += _ROBOT_POS_OFFSETS[robot_base_type][
                     dimension
                 ]
 
@@ -682,6 +743,7 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
             robot_base_pos[2] = _ROBOT_POS_OFFSETS[robot_class_name][2]
         robot_base_ori = np.array([0, 0, base_fixture.rot + np.pi / 2])
 
+        print("ROBOT BASE POSITION", robot_base_pos)
         return robot_base_pos, robot_base_ori
 
     def _get_placement_initializer(self, cfg_list, z_offset=2.0):
@@ -1503,7 +1565,7 @@ class Kitchen(ManipulationEnv, metaclass=KitchenEnvMeta):
         # print("KEYS ", self.fixtures.keys())
         # case 1: id refers to fixture object directly
         if isinstance(id, Fixture):
-            print("IS FIXTURE*******")
+            # print("IS FIXTURE*******")
             return id
         # case 2: id refers to exact name of fixture
         elif id in self.fixtures.keys():
