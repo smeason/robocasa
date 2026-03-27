@@ -1,0 +1,191 @@
+[
+    {
+        "composite_controller_config": {
+            "type": "BASIC",
+            "body_parts": {
+                "right": {
+                    "type": "JOINT_POSITION",
+                    "input_max": 1,
+                    "input_min": -1,
+                    "output_max": 1,
+                    "output_min": -1,
+                    "kp": 150,
+                    "damping_ratio": 1,
+                    "impedance_mode": "fixed",
+                    "kp_limits": [
+                        0,
+                        300
+                    ],
+                    "damping_ratio_limits": [
+                        0,
+                        10
+                    ],
+                    "position_limits": None,
+                    "orientation_limits": None,
+                    "uncouple_pos_ori": True,
+                    "input_type": "absolute",
+                    "input_ref_frame": "base",
+                    "interpolation": "linear",
+                    "ramp_ratio": 0.2,
+                    "gripper": {
+                        "type": "GRIP"
+                    }
+                },
+                "left": {
+                    "type": "OSC_POSE",
+                    "input_max": 1,
+                    "input_min": -1,
+                    "output_max": [
+                        0.05,
+                        0.05,
+                        0.05,
+                        0.5,
+                        0.5,
+                        0.5
+                    ],
+                    "output_min": [
+                        -0.05,
+                        -0.05,
+                        -0.05,
+                        -0.5,
+                        -0.5,
+                        -0.5
+                    ],
+                    "kp": 150,
+                    "damping_ratio": 1,
+                    "impedance_mode": "fixed",
+                    "kp_limits": [
+                        0,
+                        300
+                    ],
+                    "damping_ratio_limits": [
+                        0,
+                        10
+                    ],
+                    "position_limits": None,
+                    "orientation_limits": None,
+                    "uncouple_pos_ori": True,
+                    "input_type": "delta",
+                    "input_ref_frame": "base",
+                    "interpolation": None,
+                    "ramp_ratio": 0.2,
+                    "gripper": {
+                        "type": "GRIP"
+                    }
+                },
+                "torso": {
+                    "type": "JOINT_POSITION",
+                    "input_max": 1,
+                    "input_min": -1,
+                    "output_max": 0.5,
+                    "output_min": -0.5,
+                    "kd": 200,
+                    "kv": 200,
+                    "kp": 1000,
+                    "velocity_limits": [
+                        -1,
+                        1
+                    ],
+                    "kp_limits": [
+                        0,
+                        1000
+                    ],
+                    "interpolation": None,
+                    "ramp_ratio": 0.2
+                },
+                "head": {
+                    "type": "JOINT_POSITION",
+                    "input_max": 1,
+                    "input_min": -1,
+                    "output_max": 0.5,
+                    "output_min": -0.5,
+                    "kd": 200,
+                    "kv": 200,
+                    "kp": 1000,
+                    "velocity_limits": [
+                        -1,
+                        1
+                    ],
+                    "kp_limits": [
+                        0,
+                        1000
+                    ],
+                    "interpolation": None,
+                    "ramp_ratio": 0.2
+                },
+                "base": {
+                    "type": "JOINT_VELOCITY",
+                    "interpolation": "null"
+                },
+                "legs": {
+                    "type": "JOINT_POSITION",
+                    "input_max": 1,
+                    "input_min": -1,
+                    "output_max": 0.5,
+                    "output_min": -0.5,
+                    "kd": 200,
+                    "kv": 200,
+                    "kp": 1000,
+                    "velocity_limits": [
+                        -1,
+                        1
+                    ],
+                    "kp_limits": [
+                        0,
+                        1000
+                    ],
+                    "interpolation": None,
+                    "ramp_ratio": 0.2
+                }
+            },
+            "composite_controller_specific_configs": {
+                "body_part_ordering": [
+                    "right",
+                    "right_gripper",
+                    "base",
+                    "torso"
+                ]
+            }
+        },
+        "base_type": "OmronMobileBaseCustom",
+        "initialization_noise": "default",
+        "control_freq": 20,
+        "lite_physics": True,
+        "gripper_type": "PandaGripper"
+    }
+]
+OBS keys odict_keys([
+    "robot0_joint_pos_cos",
+    "robot0_joint_pos_sin",
+    "robot0_joint_vel",
+    "robot0_eef_pos",
+    "robot0_eef_quat",
+    "robot0_eef_quat_site",
+    "robot0_gripper_qpos",
+    "robot0_gripper_qvel",
+    "robot0_base_pos",
+    "robot0_base_quat",
+    "robot0_base_to_eef_pos",
+    "robot0_base_to_eef_quat",
+    "robot0_base_to_eef_quat_site",
+    "robot0_robotview_image",
+    "robot0_robotview_depth",
+    "robot0_agentview_center_image",
+    "robot0_agentview_center_depth",
+    "robot0_agentview_left_image",
+    "robot0_agentview_left_depth",
+    "robot0_agentview_right_image",
+    "robot0_agentview_right_depth",
+    "robot0_frontview_image",
+    "robot0_frontview_depth",
+    "robot0_eye_in_hand_image",
+    "robot0_eye_in_hand_depth",
+    "mobilebase0_base_camera_image",
+    "mobilebase0_base_camera_depth",
+    "small_plate_1_place_pos",
+    "small_plate_1_place_quat",
+    "small_plate_1_place_to_robot0_eef_pos",
+    "small_plate_1_place_to_robot0_eef_quat",
+    "robot0_proprio-state",
+    "object-state"
+])

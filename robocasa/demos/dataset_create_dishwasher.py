@@ -371,6 +371,10 @@ def take_pictures(env, camera_key, num_pictures=10, rack='bot'):
         # depth_img = cv2.normalize(depth_img, None, 0, 255, cv2.NORM_MINMAX)
         # depth_img = depth_img.astype(np.uint8)
         depth_img = (depth_img * 10000).astype(np.uint16)  # scale to mm, store as 16-bit
+        extent = env.sim.model.stat.extent
+        far = env.sim.model.vis.map.zfar * extent
+        near = env.sim.model.vis.map.znear * extent
+        print("extent", extent, "far", far, "near", near)
         cv2.imwrite(depth_file_name, depth_img)
         print(f"saved depth image to {depth_file_name}")
 

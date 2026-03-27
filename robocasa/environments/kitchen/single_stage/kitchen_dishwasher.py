@@ -701,26 +701,51 @@ class PnPDishwasher(Kitchen):
         self.mid_rack_height = 2.0
         self.top_rack_height = 2.3
 
-        # bot_rack_gt_world_positions = self.convert_pos_to_world_coord(bot_plate_positions, self.dishwasher_init_pos, self.bot_rack_height, 0.1)
-        # logger.info(f"bot_rack_gt_world_positions {bot_rack_gt_world_positions}")
+        #####
+        # dishwasher_init_pos [ 1.92471698 -2.27981224  0.        ]
+        # rotation = ["xyz", 0, 0, 0] #np.pi/2
+        # self.obj_cfgs_list.append(
+        #         dict(
+        #             name=f"small_plate_1_place",
+        #             obj_groups="small_plate_1",
+        #             placement=dict(
+        #                 fixture=self.dishwasher,
+        #                 pos=(2.0, -2.5, 1.0),
+        #                 margin=0.001,
+        #                 ensure_valid_placement=True,
+        #                 # size=(0.8, 0.8),
+        #                 rotation=[0, 0, 0],
+        #                 rotation_axis=rotation[0],
+        #                 # rotation=[(-3 * np.pi / 8, -np.pi / 4), (np.pi / 4, 3 * np.pi / 8)],
+        #                 # rotation=rotation[1],#np.pi, # add slight over rotation to slide in easier
+        #                 # rotation_axis=rotation[0],
+        #             ),
+        #         )
+        #     )
 
-        # mid_rack_gt_world_positions = self.convert_pos_to_world_coord(small_plate_positions, self.dishwasher_init_pos, self.mid_rack_height, 0.1)
-        # logger.info(f"mid_rack_gt_world_positions for small_plate {mid_rack_gt_world_positions}")
 
-        # mid_rack_gt_world_positions = self.convert_pos_to_world_coord(glass_cup_positions, self.dishwasher_init_pos, self.mid_rack_height, 0.1)
-        # logger.info(f"mid_rack_gt_world_positions for glass_cups {mid_rack_gt_world_positions}")
+        #####
 
-        # mid_rack_gt_world_positions = self.convert_pos_to_world_coord(teacoffee_cup_positions, self.dishwasher_init_pos, self.mid_rack_height, 0.1)
-        # logger.info(f"mid_rack_gt_world_positions for teacoffee_cups {mid_rack_gt_world_positions}")
+        bot_rack_gt_world_positions = self.convert_pos_to_world_coord(bot_plate_positions, self.dishwasher_init_pos, self.bot_rack_height, 0.1)
+        logger.info(f"bot_rack_gt_world_positions {bot_rack_gt_world_positions}")
+
+        mid_rack_gt_world_positions = self.convert_pos_to_world_coord(small_plate_positions, self.dishwasher_init_pos, self.mid_rack_height, 0.1)
+        logger.info(f"mid_rack_gt_world_positions for small_plate {mid_rack_gt_world_positions}")
+
+        mid_rack_gt_world_positions = self.convert_pos_to_world_coord(glass_cup_positions, self.dishwasher_init_pos, self.mid_rack_height, 0.1)
+        logger.info(f"mid_rack_gt_world_positions for glass_cups {mid_rack_gt_world_positions}")
+
+        mid_rack_gt_world_positions = self.convert_pos_to_world_coord(teacoffee_cup_positions, self.dishwasher_init_pos, self.mid_rack_height, 0.1)
+        logger.info(f"mid_rack_gt_world_positions for teacoffee_cups {mid_rack_gt_world_positions}")
         
-        # mid_rack_gt_world_positions = self.convert_pos_to_world_coord(mug_positions, self.dishwasher_init_pos, self.mid_rack_height, 0.1)
-        # logger.info(f"mid_rack_gt_world_positions for mugs {mid_rack_gt_world_positions}")
+        mid_rack_gt_world_positions = self.convert_pos_to_world_coord(mug_positions, self.dishwasher_init_pos, self.mid_rack_height, 0.1)
+        logger.info(f"mid_rack_gt_world_positions for mugs {mid_rack_gt_world_positions}")
 
-        # mid_rack_gt_world_positions = self.convert_pos_to_world_coord(utensil_positions_l, self.dishwasher_init_pos, self.top_rack_height, 0.1)
-        # logger.info(f"mid_rack_gt_world_positions for spoons {mid_rack_gt_world_positions}")
+        mid_rack_gt_world_positions = self.convert_pos_to_world_coord(utensil_positions_l, self.dishwasher_init_pos, self.top_rack_height, 0.1)
+        logger.info(f"mid_rack_gt_world_positions for spoons {mid_rack_gt_world_positions}")
 
-        # mid_rack_gt_world_positions = self.convert_pos_to_world_coord(utensil_positions_r, self.dishwasher_init_pos, self.top_rack_height, 0.1)
-        # logger.info(f"mid_rack_gt_world_positions for forks {mid_rack_gt_world_positions}")
+        mid_rack_gt_world_positions = self.convert_pos_to_world_coord(utensil_positions_r, self.dishwasher_init_pos, self.top_rack_height, 0.1)
+        logger.info(f"mid_rack_gt_world_positions for forks {mid_rack_gt_world_positions}")
 
         # rotation = ["xyz", -np.pi/2, 0, 0]
         # # self.num_bot_plates = self.random_place_object("bot",
@@ -759,18 +784,18 @@ class PnPDishwasher(Kitchen):
         
         # saucer: plate 3, plate 2, plate 0??, plate 12, plate 14, plate 17??
 
-        # # add utensils to top rack
-        # rotation = ["xyz", np.pi/2-0.01, 0, np.pi/2]
-        # self.num_top_spoons = self.random_place_multiobject("top", "spoon",
-        #     ["spoon_1", "spoon_2", "spoon_3"], rotation, utensil_positions_l, self.top_rack_height,
-        #      0, len(utensil_positions_l)-1,
-        #     pos_random=1e-3, rot_random=3e-2)
+        # add utensils to top rack
+        rotation = ["xyz", np.pi/2-0.01, 0, np.pi/2]
+        self.num_top_spoons = self.random_place_multiobject("top", "spoon",
+            ["spoon_1", "spoon_2", "spoon_3"], rotation, utensil_positions_l, self.top_rack_height,
+             0, len(utensil_positions_l)-1,
+            pos_random=1e-3, rot_random=3e-2)
         
-        # rotation = ["xyz", np.pi/2, 0, -np.pi/2]
-        # self.num_top_forks = self.random_place_multiobject("top", "fork",
-        #     ["fork_3", "fork_4"], rotation, utensil_positions_r, self.top_rack_height,
-        #      0, len(utensil_positions_r)-1,
-        #     pos_random=1e-3, rot_random=3e-2)
+        rotation = ["xyz", np.pi/2, 0, -np.pi/2]
+        self.num_top_forks = self.random_place_multiobject("top", "fork",
+            ["fork_3", "fork_4"], rotation, utensil_positions_r, self.top_rack_height,
+             0, len(utensil_positions_r)-1,
+            pos_random=1e-3, rot_random=3e-2)
 
         """bottom plate poses relative to dishwasher rack: -y by 90, and then z by any (radial symmetry)
         mug poses relative to dishwasher rack: x by 180, then can vary z-axis slightly (-30 to 30) (opposite is x 90, z -90)
@@ -1086,7 +1111,7 @@ class PnPDishwasher(Kitchen):
                     obj_groups=object_type,
                     placement=dict(
                         fixture=self.dishwasher,
-                        pos=(x1, y1, z1),
+                        pos=(1, -1, 1.0),
                         margin=0.001,
                         ensure_valid_placement=True,
                         # size=(0.8, 0.8),

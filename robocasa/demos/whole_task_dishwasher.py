@@ -5,8 +5,10 @@ from copy import deepcopy
 from collections import OrderedDict
 
 import numpy as np
+import print_robot_info
 import robosuite
 from robocasa.utils import camera_utils
+from robosuite.controllers.parts.controller_factory import load_part_controller_config
 from robosuite.robots import ROBOT_CLASS_MAPPING
 from robosuite.utils.camera_utils import (
     get_real_depth_map,
@@ -14,10 +16,13 @@ from robosuite.utils.camera_utils import (
     get_camera_extrinsic_matrix,
     transform_from_pixels_to_world,
 )
+from robosuite.utils.sim_utils import check_contact
 import open3d as o3d
 from robosuite.controllers import load_composite_controller_config
 from robosuite.utils.robot_composition_utils import create_composite_robot
 from robosuite.wrappers import VisualizationWrapper
+from robosuite.controllers.composite.composite_controller import IKSolver, WholeBodyIK
+# import robosuite.robots.robot
 from termcolor import colored
 
 from robocasa.models.scenes.scene_registry import LayoutType, StyleType
@@ -37,6 +42,8 @@ from logging_config import setup_logging
 logger = setup_logging()
 
 logger.info("Hello from demo_Dishwasher.py")
+
+np.set_printoptions(precision=3, suppress=True)
 
 CAMERA_TOP_RACK_KEY = "dishwasher_top_rack_view"
 CAMERA_MID_RACK_KEY = "dishwasher_mid_rack_view"
@@ -475,6 +482,37 @@ def simulate_by_time(env, step_limit=100, max_fr=60):
         if step_count > step_limit:
             break
 
+def simulate_by_time_with_interrupt(env, obs, max_time: int = 200, base_actions = [0, 0, 0, 0, 0], close_env: bool = True):
+    print(f"simulating for max of {max_time}s. Press (Ctrl+C) to stop early")
+    curr_joint_angles = get_current_joint_angles(obs, print_info=True)
+    all_joint_angles = np.append(curr_joint_angles, base_actions)
+    sim_start_t = time.time()
+    try:
+        while True:
+            start = time.time()
+            # Run environment step
+            obs, _, _, _ = env.step(all_joint_angles)
+
+            if render:
+                env.render()
+
+            if max_fr is not None:
+                elapsed = time.time() - start
+                diff = 1 / max_fr - elapsed
+                if diff > 0:
+                    time.sleep(diff)
+
+            if time.time() - sim_start_t > max_time:
+                break
+    except KeyboardInterrupt:
+        print("Interrupted (Ctrl+C)")
+    finally:
+        if close_env:
+            # cleanup for end
+            print("Closing environment")
+            env.close()
+    return obs
+
 def save_object_poses(env, objects, rack):
     for name, obj in env.objects.items():
         try:
@@ -538,10 +576,793 @@ def combine_rgbd_to_pointcloud(
     combined = pcd1 + pcd2
     return combined
 
+def is_collision(env, q, geoms_1=['mobilebase0_g0_col', 'mobilebase0_g1_col', 'mobilebase0_g2_col', 
+         'robot0_link0_collision', 'robot0_link1_collision',
+         'robot0_link2_collision', 'robot0_link3_collision',
+         'robot0_link4_collision', 'robot0_link5_collision',
+         'robot0_link6_collision', 'robot0_link8_collision', 
+            'mobilebase0_pedestal_feet_col']):
+    from robosuite.utils.sim_utils import check_contact
+    # return False
+    # Set the state
+    env.sim.data.qpos[env.robots[0]._ref_joint_pos_indexes] = q
+    env.sim.forward()
+    
+    # check_contacts() returns True if any collision exists 
+    # that isn't specifically excluded in the XML
+    return check_contact(env.sim, geoms_1)
+
+def rrt(env, q_start, q_goal, n_iter=1500, step_size=0.1, goal_bias=0.1, joint_limits=[[-2,2], [-2,2], [-2,2], [-2,2], [-2,2], [-2,2], [-2,2]]):
+    nodes = [q_start]
+    parents = {0: None}
+
+    for it in range(n_iter):
+        if np.random.rand() < goal_bias:
+            q_rand = q_goal
+        else:
+            q_rand = np.random.uniform(joint_limits[:,0], joint_limits[:,1])
+
+        # Find nearest node
+        dists = np.linalg.norm(np.array(nodes) - q_rand, axis=1)
+        nearest_idx = np.argmin(dists)
+        q_near = nodes[nearest_idx]
+
+        # Move step_size toward q_rand
+        direction = q_rand - q_near
+        norm = np.linalg.norm(direction)
+        if norm > step_size:
+            direction = direction / norm * step_size
+        q_new = q_near + direction
+
+        # Collision Check
+        if not is_collision(env, q_new):
+            nodes.append(q_new)
+            new_idx = len(nodes) - 1
+            parents[new_idx] = nearest_idx
+
+            # Check if close to goal
+            if np.linalg.norm(q_new - q_goal) < step_size:
+                # build path
+                path = [q_goal]
+                curr = new_idx
+                while curr is not None:
+                    path.append(nodes[curr])
+                    curr = parents[curr]
+                print(f"Goal reached in {it} iterations!")
+                return path[::-1] 
+                
+    return None
+
+def rrt_star(env, q_start, q_goal, n_iter=1000, step_size=0.05, goal_bias=0.1, search_radius=0.3):
+    # Use actual robot limits (ensure these are np.arrays)
+    robot = env.robots[0]
+    joint_limits = env.sim.model.jnt_range[robot._ref_joint_pos_indexes]
+    
+    nodes = [q_start]
+    parents = {0: None}
+    costs = [0.0]  # Cost from start to each node
+    
+    best_goal_idx = None
+    min_goal_cost = np.inf
+
+    for it in range(n_iter):
+        # 1. Sample with Goal Bias
+        if np.random.rand() < goal_bias:
+            q_rand = q_goal
+        else:
+            q_rand = np.random.uniform(joint_limits[:, 0], joint_limits[:, 1])
+
+        # 2. Find nearest node to expand tree
+        nodes_np = np.array(nodes)
+        dists = np.linalg.norm(nodes_np - q_rand, axis=1)
+        nearest_idx = np.argmin(dists)
+        q_near = nodes[nearest_idx]
+
+        # 3. Steer toward q_rand
+        direction = q_rand - q_near
+        dist = np.linalg.norm(direction)
+        if dist > step_size:
+            q_new = q_near + (direction / dist) * step_size
+        else:
+            q_new = q_rand
+
+        # 4. Collision Check for q_new
+        if not is_collision(env, q_new):
+            # --- RRT* START: FIND BEST PARENT ---
+            new_idx = len(nodes)
+            
+            # Find all nodes within search_radius
+            dists_to_new = np.linalg.norm(nodes_np - q_new, axis=1)
+            near_indices = np.where(dists_to_new <= search_radius)[0]
+            
+            # Default parent is the nearest one
+            best_parent_idx = nearest_idx
+            min_cost = costs[nearest_idx] + np.linalg.norm(q_new - q_near)
+            
+            # Look for a better parent in the neighborhood
+            for neighbor_idx in near_indices:
+                new_cost = costs[neighbor_idx] + np.linalg.norm(q_new - nodes[neighbor_idx])
+                if new_cost < min_cost:
+                    # Check if the path between neighbor and q_new is clear
+                    if not is_path_collision(env, nodes[neighbor_idx], q_new):
+                        best_parent_idx = neighbor_idx
+                        min_cost = new_cost
+            
+            # Add node to tree
+            nodes.append(q_new)
+            parents[new_idx] = best_parent_idx
+            costs.append(min_cost)
+            
+            # --- RRT* REWIRE: IMPROVE NEIGHBORS ---
+            for neighbor_idx in near_indices:
+                cost_via_new = costs[new_idx] + np.linalg.norm(nodes[neighbor_idx] - q_new)
+                if cost_via_new < costs[neighbor_idx]:
+                    if not is_path_collision(env, q_new, nodes[neighbor_idx]):
+                        parents[neighbor_idx] = new_idx
+                        costs[neighbor_idx] = cost_via_new
+            # --- RRT* END ---
+
+            # 5. Check for goal
+            dist_to_goal = np.linalg.norm(q_new - q_goal)
+            if dist_to_goal < step_size:
+                current_total_cost = costs[new_idx] + dist_to_goal
+                if current_total_cost < min_goal_cost:
+                    min_goal_cost = current_total_cost
+                    best_goal_idx = new_idx
+
+    # Build the best path found
+    if best_goal_idx is not None:
+        path = [q_goal]
+        curr = best_goal_idx
+        while curr is not None:
+            path.append(nodes[curr])
+            curr = parents[curr]
+        return path[::-1]
+        
+    return None
+
+def is_path_collision(env, q1, q2, steps=5):
+    """Helper to check if the straight line between two nodes is clear."""
+    for i in range(1, steps + 1):
+        q_check = q1 + (q2 - q1) * (i / steps)
+        if is_collision(env, q_check):
+            return True
+    return False
+
+
+def interpolate_path(path, num_samples=100):
+    from scipy.interpolate import CubicSpline
+    """
+    path: np.array of shape (N, num_joints)
+    num_samples: how many points you want in the smooth path
+    """
+    # 1. Create a normalized time vector for the original waypoints
+    # (e.g., if you have 5 waypoints, t is [0, 1, 2, 3, 4])
+    t_original = np.linspace(0, 1, len(path))
+    
+    # 2. Fit the spline (bc_type='clamped' ensures zero velocity at start/end)
+    cs = CubicSpline(t_original, path, axis=0, bc_type='clamped')
+    
+    # 3. Create a denser time vector for the smooth output
+    t_smooth = np.linspace(0, 1, num_samples)
+    smooth_path = cs(t_smooth)
+    
+    return smooth_path
+
+def setup_device(control_device: str):
+    # initialize device
+    from robosuite.devices import Keyboard
+    device = Keyboard(env=env, pos_sensitivity=4.0, rot_sensitivity=4.0)
+    return device
+
+def initialize_dataset(env, config):
+    # Grab reference to controller config and convert it to json-encoded string
+    env_info = json.dumps(config)
+
+    env.dataset_root_path = '../../datasets/dishwasher/'
+    env.dataset_csv_path = f'{env.dataset_root_path}overview.csv'
+
+    # Load the data into a DataFrame
+    env.df = pd.read_csv(env.dataset_csv_path)
+    
+    latest_sample_id = int(env.df['sample_id'].max())
+    env.curr_sample_id = latest_sample_id + 1
+
+    env.dataset_folder = f"sample_{env.curr_sample_id}/"
+    env.dataset_folder_full = f'{env.dataset_root_path}{env.dataset_folder}'
+    env.json_path_full = f'{env.dataset_root_path}{env.dataset_folder}sample_{env.curr_sample_id}.json'
+    logger.info(f"dataset_folder {env.dataset_folder}")
+    
+    env.json_template = {
+        "image": "",
+        "depth": "",
+        "mask": "",
+        "cam_intrinsics": {},
+        "T_world_cam": {"trans": [], "quat": [] },
+        "T_cam_rack": {"trans": [], "quat": [] },
+        "gravity_vector": [],
+    }
+
+    # create folder if doesn't exist
+    os.makedirs(env.dataset_folder_full, exist_ok=True)
+
+def setup_dishwasher_rack_with_objects(env):
+    print("Opening bottom rack")
+    env.dishwasher.open_bot_rack(env=env, frac=1.0)
+    
+    # print("Placing bottom rack objects-----------------")
+    # env.sim.model.opt.gravity[:] = [0, 0, 0]
+    # env.sim.model.opt.density = 0
+    # env.sim.model.opt.viscosity = 0
+    # env.sim.forward()
+
+    # print("Setting gravity to 0")
+    # BOT_RACK_OBJECT_GROUPS = ["medium_plate"]
+    # set_object_downward_velocity(env, downward_velocity=-0.3, objects=BOT_RACK_OBJECT_GROUPS)
+    # set_object_downward_velocity(env, downward_velocity=0, objects=["small_plate", "cup", "mug", "spoon", "fork"])
+    # # hide_object(env, 3, objects=["small_plate", "cup", "mug", "spoon", "fork"])
+    # print("Let bottom rack objects settle")
+    # top_rack_body_names = get_body_name_from_object_group(env, BOT_RACK_OBJECT_GROUPS)
+    # simulate_until_settle(env, BOT_RACK_OBJECT_GROUPS, top_rack_body_names, 10)
+
+
+    # print("Placing middle rack objects-----------------")
+    # print("Opening middle rack")
+    # MID_RACK_OBJECT_GROUPS = ["glass_cup", "small_cup", "mug"]
+    # env.dishwasher.open_mid_rack(env=env, frac=1.0)
+    # # hide_object(env, -3, objects=["small_plate", "cup", "mug", "spoon", "fork"])
+    # set_object_downward_velocity(env, downward_velocity=-0.3, objects=MID_RACK_OBJECT_GROUPS)
+    # print("Let middle rack objects settle")
+    # mid_rack_body_names = get_body_name_from_object_group(env, MID_RACK_OBJECT_GROUPS)
+    # print("mid_rack_body_names", mid_rack_body_names)
+    # simulate_until_settle(env, MID_RACK_OBJECT_GROUPS, mid_rack_body_names, 15)
+    
+    # MID_RACK_OBJECT_GROUPS = ["small_plate"]
+    # set_object_downward_velocity(env, downward_velocity=-0.6, objects=MID_RACK_OBJECT_GROUPS)
+    # mid_rack_body_names = get_body_name_from_object_group(env, MID_RACK_OBJECT_GROUPS)
+    # print("mid_rack_body_names (glass_cup)", mid_rack_body_names)
+    # simulate_until_settle_by_step(env, MID_RACK_OBJECT_GROUPS, top_rack_body_names, step_limit=4)
+    # set_object_downward_velocity(env, downward_velocity=-0.3, objects=MID_RACK_OBJECT_GROUPS)
+    # simulate_until_settle(env, MID_RACK_OBJECT_GROUPS, mid_rack_body_names, 13)
+    # simulate_by_time(env, step_limit=8)
+
+    # # need a failsafe to remove any objects that are stuck and will obstruct the top rack from opening
+    # # can do push pull on the middle rack to settle the objects
+    # MID_RACK_OBJECT_GROUPS = ["glass_cup", "small_cup", "mug", "small_plate"]
+    # remove_object_outside_mid_rack(env, MID_RACK_OBJECT_GROUPS)
+    
+    # env.dishwasher.move_mid_rack_force(env, duration=0.3, force_magnitude=4.0, max_fr=60)
+    # env.dishwasher.move_mid_rack_force(env, duration=0.3, force_magnitude=-4.0, max_fr=60)
+
+    # print("Placing top rack objects-----------------")
+    # print("Opening top rack")
+    # TOP_RACK_OBJECT_GROUPS = ["spoon", "fork"]
+    # env.dishwasher.open_top_rack(env=env, frac=1.0)
+    # set_object_downward_velocity(env, downward_velocity=-3.0, objects=TOP_RACK_OBJECT_GROUPS)
+    # print("Let top rack objects settle")
+    # top_rack_body_names = get_body_name_from_object_group(env, TOP_RACK_OBJECT_GROUPS)
+    # simulate_until_settle_by_step(env, TOP_RACK_OBJECT_GROUPS, top_rack_body_names, step_limit=5)
+    # set_object_downward_velocity(env, downward_velocity=-0.4, objects=TOP_RACK_OBJECT_GROUPS)
+    # simulate_until_settle(env, TOP_RACK_OBJECT_GROUPS, top_rack_body_names, step_limit=6)
+    ## set_object_downward_velocity(env, downward_velocity=0, objects=TOP_RACK_OBJECT_GROUPS)
+
+    # print("original gravity type", type(original_gravity))
+    env.sim.model.opt.gravity[:] = original_gravity/5
+    env.sim.model.opt.density = original_density
+    env.sim.model.opt.viscosity = original_viscosity
+    env.sim.forward()
+
+    sim_start_t = time.time()
+    step_count = 0
+    while True:
+        start = time.time()
+        # Run environment step
+        obs, _, _, _ = env.step(DEFAULT_Q_ANGLES) # zero_action
+        # if render:
+        #     env.render()
+
+        if max_fr is not None:
+            elapsed = time.time() - start
+            diff = 1 / max_fr - elapsed
+            if diff > 0:
+                time.sleep(diff)
+
+        if step_count > 5:
+            break
+        step_count += 1
+
+    env.sim.model.opt.gravity[:] = original_gravity
+
+    print("total initialization time of tableware in rack", (time.time() - total_elapsed_t))
+    logger.info(f'total initialization time of tableware in rack {(time.time() - total_elapsed_t):.2f}')
+    return obs
+
+def take_pictures_all_racks_and_save(MID_RACK_OBJECT_GROUPS, BOT_RACK_OBJECT_GROUPS):
+    # Take pictures of mid rack
+    print("Taking pictures of middle rack")
+    env.dishwasher.move_top_rack_force(env, duration=0.7, force_magnitude=6.0, max_fr=60)
+    env.dishwasher.move_mid_rack_force(env, duration=0.7, force_magnitude=-6.0, max_fr=60)
+    env.dishwasher.move_mid_rack_force(env, duration=0.3, force_magnitude=2.5, max_fr=60)
+    simulate_by_time(env, step_limit=10)
+    save_object_poses(env, MID_RACK_OBJECT_GROUPS, 'mid')
+
+    # Take pictures of bot rack
+    print("Taking pictures of bottom rack")
+    env.dishwasher.move_mid_rack_force(env, duration=0.7, force_magnitude=6.0, max_fr=60)
+    env.dishwasher.move_bot_rack_force(env, duration=0.7, force_magnitude=-6.0, max_fr=60)
+    env.dishwasher.move_bot_rack_force(env, duration=0.3, force_magnitude=2.5, max_fr=60)
+    simulate_by_time(env, step_limit=10)
+    save_object_poses(env, BOT_RACK_OBJECT_GROUPS, 'bot')
+
+    # save dataframe
+    env.df.to_csv(env.dataset_csv_path, index=False)
+
+    # save json dataset
+    print(env.json_data)
+    with open(env.json_path_full, 'w', encoding='utf-8') as f:
+        json.dump(env.json_data, f, indent=4)
+
+def get_current_joint_angles(obs, print_info=False):
+    """Returns joint angles as np.array of shape [6,1]"""
+    cos_vals = obs['robot0_joint_pos_cos']
+    sin_vals = obs['robot0_joint_pos_sin']
+    joint_angles = np.arctan2(sin_vals, cos_vals)
+    if print_info:
+        print(f"Joint Positions: {joint_angles}")
+    return joint_angles
+
+def solve_goal_q_with_ik(env, robot, robot_config, ik_solver, goal_pos, goal_pose_posquat):
+    goal_pos = goal_pose_posquat[:3]    
+    goal_quat = goal_pose_posquat[3:]   # wxyz
+    print(f"solving for goal q with ik. goal_pose {goal_pose_posquat}")
+    for i in range(200):
+        # Get the next joint positions
+        q_goal = ik_solver.solve(target_action=goal_pose_posquat)
+        # print(f"i: {i}, q_goal: {q_goal}")
+        
+        # IMPORTANT: Update the underlying sim data so the NEXT 
+        # solve() call knows where the robot is now
+        env.sim.data.qpos[robot._ref_joint_pos_indexes] = q_goal # wxyz
+        env.sim.forward() # Update kinematics
+        
+        # # Optional: Check convergence
+        # current_eef_pos = env.sim.data.site_xpos[env.sim.model.site_name2id(robot_config["end_effector_sites"][0])]
+        # error = np.linalg.norm(goal_pos - current_eef_pos)
+        # if error < 1e-4:
+        #     break
+        
+        # Position error
+        current_eef_pos = env.sim.data.site_xpos[env.sim.model.site_name2id(robot_config["end_effector_sites"][0])]
+        pos_error = np.linalg.norm(goal_pos - current_eef_pos)
+
+        # Orientation error — get rotation matrix and convert to quaternion
+        site_id = env.sim.model.site_name2id(robot_config["end_effector_sites"][0])
+        xmat = env.sim.data.site_xmat[site_id].reshape(3, 3)
+        current_quat = robosuite.utils.transform_utils.mat2quat(xmat)  # returns xyzw
+        current_quat = np.roll(current_quat, 1) # convert xyzw to wxyz
+        if i < 10:
+            print("Current_quat", current_quat)
+
+        # Quaternion distance: q and -q represent the same rotation, so take min
+        quat_error = min(
+            np.linalg.norm(goal_quat - current_quat),
+            np.linalg.norm(goal_quat + current_quat)
+        )
+
+        # print(f"pos_error: {pos_error:.6f}, quat_error: {quat_error:.6f}")
+
+        if pos_error < 1e-4 and quat_error < 1e-4:
+            break
+
+    if pos_error > 1e-4 or quat_error > 1e-4:
+        print(f"COULD NOT CONVERGE TO FIND SOLUTION. pos_error: {pos_error:.6f}, quat_error: {quat_error:.6f}")
+    return q_goal
+
+def visualize_goal_position_test(env, q_goal):
+    input("TEST GOAL")
+    env.sim.data.qpos[env.robots[0]._ref_joint_pos_indexes] = q_goal
+    env.sim.forward()
+    action = np.append(q_goal, [0, 0, 0, 0, 0])
+    for _ in range(1):
+        obs, _, _, _ = env.step(action)
+    cos_vals = obs['robot0_joint_pos_cos']
+    sin_vals = obs['robot0_joint_pos_sin']
+    joint_angles = np.arctan2(sin_vals, cos_vals)
+    print("goal joint angles:", joint_angles)
+    print("expected joint an:", q_goal)
+    return obs
+
+def find_trajectory(q_start, q_goal, joint_limits, algorithm: str = "RRTStar",
+                    traj_length: int = 30):
+    """
+    Returns: an interpolated path in joint space with length "traj_length"
+        using the algorithm provided
+    """
+    from rrt_algorithms.rrt.rrt_connect import RRTConnect
+    from rrt_algorithms.rrt.rrt_star import RRTStar
+    from rrt_algorithms.search_space.search_space import SearchSpace
+    from rrt_algorithms.utilities.obstacle_generation import generate_random_obstacles
+    from rrt_algorithms.utilities.plotting import Plot
+
+    # X_dimensions = np.array([(0, 100), (0, 100)])  # dimensions of Search Space
+    print(f"RRT\nq_start: {q_start}\nq_goal:{q_goal}")
+    x_init = tuple(q_start)  # starting location
+    x_goal = tuple(q_goal)  # goal location
+
+    q = 0.05  # length of tree edges
+    r = 0.03  # length of smallest edge to check for intersection with obstacles
+    max_samples = 1024  # max number of samples to take before timing out
+    prc = 0.1  # probability of checking for a connection to goal
+
+    # create search space
+    print("JOINT LIMITS", joint_limits)
+    X = SearchSpace(joint_limits)
+
+    # create rrt_search
+    if algorithm.lower() == "rrtstar":
+        rrt = RRTStar(X, q, x_init, x_goal, max_samples, r, prc, rewire_count=32)
+        path = rrt.rrt_star()
+    elif algorithm.lower() == "rrtconnect":
+        rrt_connect = RRTConnect(X, q, x_init, x_goal, max_samples, r, prc)
+        path = rrt_connect.rrt_connect()
+
+    path_array = []
+    if path:
+        for step in path:
+            path_array.append(list(step))
+            print("path:", np.array(list(step)))
+    else:
+        raise RuntimeError(f'Could not find a path for robot between {q_start} and {q_goal}')
+    
+    
+    inter_path = interpolate_path(path_array, num_samples=traj_length)
+    for step in inter_path:
+        print("inter path:", step)
+
+    return inter_path
+
+def get_free_joint_name(env, body_name):
+    all_joint_names = [env.sim.model.joint_id2name(i) for i in range(env.sim.model.njnt)]
+    joint_name = next((s for s in all_joint_names if body_name in s), None)
+    print("free joint name", joint_name)
+    return joint_name
+
+def rot_x(theta):
+    """Rotation matrix around X-axis"""
+    c, s = np.cos(theta), np.sin(theta)
+    return np.array([
+        [1,  0,  0],
+        [0,  c, -s],
+        [0,  s,  c]
+    ])
+
+def rot_y(theta):
+    """Rotation matrix around Y-axis"""
+    c, s = np.cos(theta), np.sin(theta)
+    return np.array([
+        [ c, 0,  s],
+        [ 0, 1,  0],
+        [-s, 0,  c]
+    ])
+
+def rot_z(theta):
+    """Rotation matrix around Z-axis"""
+    c, s = np.cos(theta), np.sin(theta)
+    return np.array([
+        [c, -s, 0],
+        [s,  c, 0],
+        [0,  0, 1]
+    ])
+
+def check_grasp_collision(env, gripper="PandaGripper"):
+    if gripper == "PandaGripper":
+        finger1_contact = check_contact(env.sim, geoms_1=['finger1_pad_collision'])
+        finger2_contact = check_contact(env.sim, geoms_1=['finger2_pad_collision'])
+        # gripper._important_geoms
+        return finger1_contact and finger2_contact
+    elif gripper == "JacoThreeFingerGripper":
+        thumb_contact = check_contact(env.sim, geoms_1=['gripper0_right_thumb_pad_collision'])
+        index_contact = check_contact(env.sim, geoms_1=['gripper0_right_index_pad_collision'])
+        pinky_contact = check_contact(env.sim, geoms_1=['gripper0_right_pinky_pad_collision'])
+        # print(obs["robot0_gripper_qpos"])
+        # touch_thumb = env.sim.data.sensor('gripper0_right_touch_thumb').data[0]   # scalar
+        # touch_index = env.sim.data.sensor('gripper0_right_touch_index').data[0]
+        # touch_pinky = env.sim.data.sensor('gripper0_right_touch_pinky').data[0]
+        # print("touch_thumb", touch_thumb, "touch_index", touch_index, "touch_pinky", touch_pinky)
+        # touch_thumb = robot.get_sensor_measurement("gripper0_right_touch_thumb")
+        # touch_index = robot.get_sensor_measurement("gripper0_right_touch_index")
+        # touch_pinky = robot.get_sensor_measurement("gripper0_right_touch_pinky")
+        # print("touch_thumb", touch_thumb, "touch_index", touch_index, "touch_pinky", touch_pinky)
+        return thumb_contact and index_contact and pinky_contact
+
+def quat_to_yaw(quat):
+    """Convert quaternion [x, y, z, w] to yaw angle."""
+    x, y, z, w = quat
+    return np.arctan2(2*(w*z + x*y), 1 - 2*(y*y + z*z))
+
+def make_scene_static(env):
+    env.sim.model.opt.gravity[:] = [0, 0, 0]
+    env.sim.model.opt.density = 0
+    env.sim.model.opt.viscosity = 0
+    env.sim.forward()
+
+def make_scene_dynamic(env, original_gravity, original_density, original_viscosity):
+    env.sim.model.opt.gravity[:] = original_gravity
+    env.sim.model.opt.density = original_density
+    env.sim.model.opt.viscosity = original_viscosity
+    env.sim.forward()
+
+def set_gripper_position(env, obs, grip_pos: float = 0):
+    GRIPPER_ACTION_IDX = 7
+    curr_joint_angles = get_current_joint_angles(obs, print_info=False)
+    curr_joint_angles = np.append(curr_joint_angles, [0, 0, 0, 0, 0])
+    close_gripper_action = np.zeros(env.action_dim)
+    close_gripper_action[GRIPPER_ACTION_IDX] = final_grip_pos # idx 7 is gripper (+ve is close, -ve is open)
+    curr_close_gripper_action = curr_joint_angles + close_gripper_action
+    num_steps = 20
+    confirm_grasp_counter = 0
+    confirm_grasp_steps = 5
+
+    for _ in range(num_steps):
+        start = time.time()
+        obs, _, _, _ = env.step(curr_close_gripper_action)
+        # if render:
+        #     env.render()
+        elapsed = time.time() - start
+        diff = 1 / max_fr*2 - elapsed
+        if diff > 0:
+            time.sleep(diff)
+
+        # grasp and hold for extra steps
+        if check_grasp_collision(env, gripper=args.grippers):
+            confirm_grasp_counter += 1
+
+        if confirm_grasp_counter >= confirm_grasp_steps:
+            break
+    
+    # reset to zero if gripper is using velocity control
+    # curr_close_gripper_action[7] = 0
+    # obs, _, _, _ = env.step(curr_close_gripper_action)
+    return obs
+
+def close_gripper(env, obs, final_grip_pos: float):
+    GRIPPER_ACTION_IDX = 7
+    curr_joint_angles = get_current_joint_angles(obs, print_info=False)
+    curr_joint_angles = np.append(curr_joint_angles, [0, 0, 0, 0, 0])
+    close_gripper_action = np.zeros(env.action_dim)
+    close_gripper_action[GRIPPER_ACTION_IDX] = final_grip_pos # idx 7 is gripper (+ve is close, -ve is open)
+    curr_close_gripper_action = curr_joint_angles + close_gripper_action
+    num_close_steps = 20
+    confirm_grasp_counter = 0
+    confirm_grasp_steps = 5
+
+    for i in range(num_close_steps):
+        start = time.time()
+        obs, _, _, _ = env.step(curr_close_gripper_action)
+        # if render:
+        #     env.render()
+        elapsed = time.time() - start
+        diff = 1 / max_fr*2 - elapsed
+        if diff > 0:
+            time.sleep(diff)
+
+        # grasp and hold for extra steps
+        if check_grasp_collision(env, gripper=args.grippers):
+            confirm_grasp_counter += 1
+
+        if confirm_grasp_counter >= confirm_grasp_steps:
+            break
+    
+    # reset to zero if gripper is using velocity control
+    # curr_close_gripper_action[7] = 0
+    # obs, _, _, _ = env.step(curr_close_gripper_action)
+    return obs
+
+def open_gripper(env, obs, final_grip_pos: float):
+    GRIPPER_ACTION_IDX = 7
+    curr_joint_angles = get_current_joint_angles(obs, print_info=False)
+    curr_joint_angles = np.append(curr_joint_angles, [0, 0, 0, 0, 0])
+    close_gripper_action = np.zeros(env.action_dim)
+    close_gripper_action[GRIPPER_ACTION_IDX] = final_grip_pos # idx 7 is gripper (+ve is close, -ve is open)
+    curr_close_gripper_action = curr_joint_angles + close_gripper_action
+    num_steps = 20
+    confirm_grasp_counter = 0
+    confirm_grasp_steps = 5
+
+    for _ in range(num_steps):
+        start = time.time()
+        obs, _, _, _ = env.step(curr_close_gripper_action)
+        # if render:
+        #     env.render()
+        elapsed = time.time() - start
+        diff = 1 / max_fr*2 - elapsed
+        if diff > 0:
+            time.sleep(diff)
+
+        # grasp and hold for extra steps
+        if check_grasp_collision(env, gripper=args.grippers):
+            confirm_grasp_counter += 1
+
+        if confirm_grasp_counter >= confirm_grasp_steps:
+            break
+    
+    # reset to zero if gripper is using velocity control
+    # curr_close_gripper_action[7] = 0
+    # obs, _, _, _ = env.step(curr_close_gripper_action)
+    return obs
+
+def turn_base_by_angle(env, obs, angle=np.pi/2, max_speed=1.0, min_speed=0.4):
+        """
+        angle: positive is CCW, negative is CW
+        min_speed: should be below 0.4 to prevent oscillation
+        """
+        curr_joint_angles = get_current_joint_angles(obs, print_info=True)
+        all_joint_angles = np.append(curr_joint_angles, [0, 0, 0, 0, 0])
+        sim_start_t = time.time()
+        start_yaw = quat_to_yaw(obs["robot0_base_quat"])  # Note: obs["robot0_base_quat"] is xyzw order
+        goal_yaw = quat_to_yaw(obs["robot0_base_quat"]) + angle
+        TURN_ACTION_INDEX = 10
+        
+        # max_diff = goal_yaw - start_yaw
+        max_diff = (goal_yaw - start_yaw + np.pi) % (2 * np.pi) - np.pi
+        while True:
+            start = time.time()
+            # Run environment step
+            obs, _, _, _ = env.step(all_joint_angles)
+            print(obs["robot0_base_quat"])
+
+            if render:
+                env.render()
+            
+            current_yaw = quat_to_yaw(obs["robot0_base_quat"])  # Note: obs["robot0_base_quat"] is xyzw order
+            yaw_diff = goal_yaw - current_yaw
+            yaw_diff = (yaw_diff + np.pi) % (2 * np.pi) - np.pi  # normalize
+            if abs(yaw_diff) <= 1e-2:
+                break
+            
+            raw = yaw_diff / abs(max_diff) * max_speed  # proportional control speed
+            control = np.sign(raw) * max(abs(raw), min_speed)
+            all_joint_angles[TURN_ACTION_INDEX] = np.clip(control, -max_speed, max_speed) # yaw_diff / max_diff * speed
+
+            if max_fr is not None:
+                elapsed = time.time() - start
+                diff = 1 / max_fr - elapsed
+                if diff > 0:
+                    time.sleep(diff)
+
+            if time.time() - sim_start_t > 30:
+                break
+        return obs
+
+def move_base_by_dist(env, obs, dist=1.0, max_speed=1.0, min_speed=0.4, slow_zone=0.2):
+    """
+    dist: in metres  (positive for forward, negative for backward)
+    min_speed: should be below 0.4 to prevent oscillation
+    """
+    def get_forward_vector(quat):
+        """Get robot's forward direction in world frame from xyzw quaternion."""
+        x, y, z, w = quat
+        # Rotate unit forward vector [0, -1, 0] by quaternion
+        fwd_x = (1 - 2*(y**2 + z**2))
+        fwd_y = (2*(x*y + w*z))
+        # fwd_x = -(2*(x*y - w*z))
+        # fwd_y = -(1 - 2*(x**2 + z**2))
+        return np.array([fwd_x, fwd_y])
+
+    def get_projected_progress(start_xy, current_xy, forward_vec):
+        """Project displacement onto robot's forward axis."""
+        displacement = current_xy - start_xy
+        return np.dot(displacement, forward_vec)
+
+    curr_joint_angles = get_current_joint_angles(obs, print_info=True)
+    all_joint_angles = np.append(curr_joint_angles, [0, 0, 0, 0, 0])
+    sim_start_t = time.time()
+
+    start_xy = obs["robot0_base_pos"][:2]
+    forward_vec = get_forward_vector(obs["robot0_base_quat"])
+    print("forward_vec", forward_vec)
+    # start_pos = obs["robot0_base_pos"][0]  # Note: obs["robot0_base_quat"] is xyzw order
+    # goal_pos = obs["robot0_base_pos"][0] + dist
+    FOR_BACK_ACTION_INDEX = 8
+    # max_speed *= -1
+    # min_speed *= -1
+    
+    max_diff = dist
+    while True:
+        start = time.time()
+        
+        # Project current displacement onto forward axis
+        current_xy = obs["robot0_base_pos"][:2]
+        progress = get_projected_progress(start_xy, current_xy, forward_vec)
+        pos_diff = dist - progress  # remaining distance (signed)
+
+        print(f"Progress: {progress:.3f}m, Remaining: {pos_diff:.3f}m")
+
+        if abs(pos_diff) <= 1e-2:
+            break
+        elif abs(pos_diff) > slow_zone:
+            control = np.sign(pos_diff) * max_speed
+            all_joint_angles[FOR_BACK_ACTION_INDEX] = np.clip(control, -max_speed, max_speed)
+        else:
+            # proportional control with min_speed
+            raw = pos_diff / abs(max_diff) * max_speed
+            control = np.sign(raw) * max(abs(raw), min_speed)
+            all_joint_angles[FOR_BACK_ACTION_INDEX] = np.clip(control, -max_speed, max_speed)
+
+        obs, _, _, _ = env.step(all_joint_angles)
+        print(obs["robot0_base_pos"][:2])
+
+        if render:
+            env.render()
+
+        if max_fr is not None:
+            elapsed = time.time() - start
+            sleep_time = 1 / max_fr - elapsed
+            if sleep_time > 0:
+                time.sleep(sleep_time)
+
+        if time.time() - sim_start_t > 30:
+            print("Timeout!")
+            break
+    return obs
+
+def rotate_object(env, obs, object_name="small_plate_1_place"):
+    curr_joint_angles = get_current_joint_angles(obs, print_info=True)
+    all_joint_angles = np.append(curr_joint_angles, [0, 0, 0, 0, 0])
+    sim_start_t = time.time()
+    while True:
+        try:
+            while True:
+                start = time.time()
+                # Run environment step
+                obs, _, _, _ = env.step(all_joint_angles)
+
+                if render:
+                    env.render()
+
+                if max_fr is not None:
+                    elapsed = time.time() - start
+                    diff = 1 / max_fr - elapsed
+                    if diff > 0:
+                        time.sleep(diff)
+
+                if time.time() - sim_start_t > 30:
+                    break
+        except KeyboardInterrupt:
+            print("Interrupted (Ctrl+C)")
+        
+        rotation_axis = input("enter rotation")
+        if rotation_axis == "q":
+            break
+
+        try:
+            rotation_angle = float(input("enter angle (degrees): "))
+            theta = np.deg2rad(rotation_angle)
+        except ValueError:
+            print("Invalid number")
+            continue
+
+        if rotation_axis.lower() == "x":
+            R_matrix = rot_x(theta)
+        elif rotation_axis.lower() == "y":
+            R_matrix = rot_y(theta)
+        elif rotation_axis.lower() == "z":
+            R_matrix = rot_z(theta)
+        else:
+            print("Invalid axis, choose x, y, or z")
+            continue
+
+        pose[:3, :3] = pose[:3, :3] @ R_matrix
+        spawn_object(env, body_id, "small_plate_1_place", pose)
+
+max_fr = 60
 
 if __name__ == "__main__":
     # source C:/Users/samso/miniconda3/Scripts/activate robocasa
     # Arguments
+
+
+    ###### ROBOT SETUP AND CONFIG ######
     parser = argparse.ArgumentParser()
     # parser.add_argument("--task", type=str, default="PnPCounterToCab", help="task")
     parser.add_argument("--layout", type=int, help="kitchen layout (choose number 0-9)")
@@ -549,8 +1370,9 @@ if __name__ == "__main__":
     # parser.add_argument("--robot", type=str, help="robot", default="PandaOmron")
     args = parser.parse_args()
 
+    args.task = "PnPDishwasher"
     args.robot='PandaOmron'
-    args.grippers='JacoThreeFingerGripper' 
+    args.grippers='PandaGripper'#'JacoThreeFingerGripper'
     args.base='OmronMobileBaseCustom'
     args.base_types = 'OmronMobileBaseCustom'
     name = f"Custom{args.robot}"
@@ -560,8 +1382,6 @@ if __name__ == "__main__":
 
     print("robot name:", name)
     create_composite_robot(name, base=args.base, robot=args.robot, grippers=args.grippers)
-
-    args.task = "PnPDishwasher"
 
     raw_layouts = dict(
         map(lambda item: (item.value, item.name.lower().capitalize()), LayoutType)
@@ -581,432 +1401,520 @@ if __name__ == "__main__":
             continue
         styles[k] = raw_styles[k]
 
+    composite_controller_config = load_composite_controller_config(controller="BASIC", robot=name)
+    composite_controller_config["body_parts"]["right"]["type"] = "JOINT_POSITION"
+    print('composite controller', composite_controller_config["body_parts"]["right"]["output_min"])
+    composite_controller_config["body_parts"]["right"]["output_min"] = -1
+    composite_controller_config["body_parts"]["right"]["output_max"] = 1
+    composite_controller_config["body_parts"]["right"]["input_type"] = "absolute"
+    composite_controller_config["body_parts"]["right"]["interpolation"] = "linear"
     # Create argument configuration
     config = {
         "env_name": args.task,
         "robots": args.robot,
-        "controller_configs": load_composite_controller_config(controller="BASIC", robot=name),
+        "controller_configs": composite_controller_config, # load_controller_config(default_controller='JOINT_POSITION'),# load_part_controller_config(default_controller='JOINT_POSITION'),#load_composite_controller_config(controller="JOINT_POSITION", robot=name), #controller="BASIC"
         "layout_ids": 1,
         "style_ids": 0,
         "translucent_robot": False,
     }
-
     args.renderer = "mjviewer"
+    ###### ROBOT SETUP AND CONFIG DONE ######--------------------------
 
-    ###########
-    for k in range(1):
-        print("iteration", k)
+    ###### SETUP MUJOCO AND ROBOSUITE ENVIRONMENT ######--------------------------
+    print(colored("Initializing environment...", "yellow"))
+    total_elapsed_t = time.time()
 
-        print(colored("Initializing environment...", "yellow"))
-        total_elapsed_t = time.time()
+    env = robosuite.make(
+        **config,
+        gripper_types=args.grippers,
+        base_types=args.base_types,
+        has_renderer=True, # True for onscreen-rendering, false for getting camera observations
+        has_offscreen_renderer=True, # Needs to be True for image obs
+        render_camera=None,
+        ignore_done=True,
+        use_camera_obs=True,
+        # camera_names=["dishwasher_view", "dishwasher_top_rack_view",
+        #             "dishwasher_mid_rack_view", "dishwasher_bot_rack_view",
+        #             "robot0_agentview_center"],
+        camera_names=['robot0_robotview', 'robot0_agentview_center', 
+                    'robot0_agentview_left', 'robot0_agentview_right', 'robot0_frontview', 
+                    'robot0_eye_in_hand', 'mobilebase0_base_camera'],
+        camera_heights=480,
+        camera_widths=480,
+        camera_depths=True,
+        control_freq=20, #20
+        renderer=args.renderer,
+    )   # ROBOT INITIAL POSITION IS SET IN kitchen_dishwasher.py
+    print("Camera names:", env.camera_names)
+    ## Available "camera" names = ('robot0_robotview', 'robot0_agentview_center', 
+    # 'robot0_agentview_left', 'robot0_agentview_right', 'robot0_frontview', 
+    # 'robot0_eye_in_hand', 'mobilebase0_base_camera', 'dishwasher_view', 
+    # 'dishwasher_bot_rack_view', 'dishwasher_mid_rack_view', 'dishwasher_top_rack_view')
 
-        env = robosuite.make(
-            **config,
-            gripper_types='JacoThreeFingerGripper',
-            base_types=args.base_types,
-            has_renderer=True, # True for onscreen-rendering, false for getting camera observations
-            has_offscreen_renderer=True, # Needs to be True for image obs
-            render_camera=None,
-            ignore_done=True,
-            use_camera_obs=True,
-            # camera_names=["dishwasher_view", "dishwasher_top_rack_view",
-            #             "dishwasher_mid_rack_view", "dishwasher_bot_rack_view",
-            #             "robot0_agentview_center"],
-            camera_names=['robot0_robotview', 'robot0_agentview_center', 
-                        'robot0_agentview_left', 'robot0_agentview_right', 'robot0_frontview', 
-                        'robot0_eye_in_hand', 'mobilebase0_base_camera'],
-            camera_heights=480,
-            camera_widths=480,
-            camera_depths=True,
-            control_freq=20, #20
-            renderer=args.renderer,
-        )   # ROBOT INITIAL POSITION IS SET IN kitchen_dishwasher.py
-        print("Camera names:", env.camera_names)
-        ## Available "camera" names = ('robot0_robotview', 'robot0_agentview_center', 
-        # 'robot0_agentview_left', 'robot0_agentview_right', 'robot0_frontview', 
-        # 'robot0_eye_in_hand', 'mobilebase0_base_camera', 'dishwasher_view', 
-        # 'dishwasher_bot_rack_view', 'dishwasher_mid_rack_view', 'dishwasher_top_rack_view')
+    layout = 1
+    style = 0
 
-        # optional placement_initializer argument to specify custom ObjectPositionSampler
-    #   [205] dishwasher_island_group_main
-    #   [206] dishwasher_island_group_body
-    #   [207] dishwasher_island_group_bot_rack
-    #   [208] dishwasher_island_group_mid_rack
-    #   [209] dishwasher_island_group_top_rack
+    env.layout_and_style_ids = [[layout, style]]
+    print(colored(
+            f"Showing configuration:\n    Layout: {layouts[layout]}\n    Style: {styles[style]}",
+            "green"))
+    print()
+    print(colored(
+            "Spawning environment...",
+            "yellow"))
+    render = (args.renderer != "mjviewer")
+    # setup_device("keyboard")
+    ep_meta = env.get_ep_meta()
+    lang = ep_meta.get("lang", None)
+    print(colored(f"Instruction: {lang}", "green"))
 
-        original_gravity = env.sim.model.opt.gravity.copy()
-        original_density = env.sim.model.opt.density
-        original_viscosity = env.sim.model.opt.viscosity
-        # print("original_density", original_density)
-        # print("original_viscosity", original_viscosity)
+    original_gravity = env.sim.model.opt.gravity.copy()
+    original_density = env.sim.model.opt.density
+    original_viscosity = env.sim.model.opt.viscosity
+    env.dishwasher.bottom_rack_setup = True
 
-        # print("camera configs keys", env._cam_configs.keys())
+    ###### initialize dataset ######--------------------------
+    # initialize_dataset(env, config)
 
-        # Grab reference to controller config and convert it to json-encoded string
-        env_info = json.dumps(config)
+    if render:
+        # ID = 2 always corresponds to agentview
+        env.render()
 
-        # # initialize device
-        # from robosuite.devices import Keyboard
-        # device = Keyboard(env=env, pos_sensitivity=4.0, rot_sensitivity=4.0)
-
-        layout = 1
-        style = 0
-
-        env.layout_and_style_ids = [[layout, style]]
-        print(
-            colored(
-                f"Showing configuration:\n    Layout: {layouts[layout]}\n    Style: {styles[style]}",
-                "green",
-            )
-        )
-        print()
-        print(
-            colored(
-                "Spawning environment...",
-                "yellow",
-            )
-        )
         
-        render = (args.renderer != "mjviewer")
-        max_fr = 60
+    ###### SETUP MUJOCO AND ROBOSUITE ENVIRONMENT DONE ######--------------------------
 
-        env.dataset_root_path = '../../datasets/dishwasher/'
-        env.dataset_csv_path = f'{env.dataset_root_path}overview.csv'
+    default_joints = env.robots[0].init_qpos
+    print("DEFAULT POSITION JOINT ANGLES", default_joints)
+    DEFAULT_Q_ANGLES = np.array([0.0, -1.061, -0.026, -2.243, 0.05, 1.527, 0.68, 0, 0, 0, 0, 0])
+    for _ in range(25):
+        start = time.time()
+        # do a dummy step thru base env to initalize things, but don't record the step
+        obs, _, _, _ = env.step(DEFAULT_Q_ANGLES)
+        # if render:
+        #     env.render()
+        elapsed = time.time() - start
+        diff = 1 / max_fr - elapsed
+        if diff > 0:
+            time.sleep(diff)
+    
+    print_robot_info.print_robot_model(env)
+    print_robot_info.print_ee_pose(env)
 
-        # Load the data into a DataFrame
-        env.df = pd.read_csv(env.dataset_csv_path)
+
+    ###### Set active robot ######--------------------------
+
+    #     active_robot = env.robots[device.active_robot]
+    #     active_arm = device.active_arm
+    
+    robot = env.robots[0]
+    robot.print_action_info()
+    # print_robot_info.print_available_bodies(env)
+    joint_ids = env.robots[0]._ref_joint_pos_indexes
+    joint_names = [env.sim.model.joint_id2name(i) for i in joint_ids]
+    # jnt_range is an (n_joints, 2) array: [min, max]
+    joint_limits = env.sim.model.jnt_range[joint_ids]
+    for i, (j_min, j_max) in enumerate(joint_limits):
+        print(f"Joint {i} ({joint_names[i]}): Min={j_min:.4f}, Max={j_max:.4f}")
+
+    robot_config = { # used for IK solver among other things
+        "joint_names": joint_names,
+        "end_effector_sites": ['gripper0_right_grip_site'], # e.g. "robot0_right_hand"
+        # "end_effector_sites": ['gripper0_right_ee_x', 'gripper0_right_ee_y', 'gripper0_right_ee_z', 
+        #                        'gripper0_right_ft_frame', 'gripper0_right_grip_site', 
+        #                        'gripper0_right_grip_site_cylinder'], # e.g. "robot0_right_hand"
+        "mocap_bodies": [], # Not needed if passing absolute actions
+        "nullspace_gains": [1.0] * len(joint_names)
+    }
+    ik_solver = IKSolver(model=env.sim.model._model, data=env.sim.data._data,
+                        robot_config=robot_config, damping=0.05,
+                        integration_dt=0.1, max_dq=2.0,
+                        input_rotation_repr="quat_wxyz",
+                        input_action_repr="absolute")
+    print("robotconfig", env.robot_configs)
+
+    print("OBS keys", obs.keys())
+    print(obs["robot0_eef_pos"], obs["robot0_eef_quat"])
+    print(obs["robot0_base_pos"])
+    print(obs["robot0_gripper_qpos"])
+    print(obs["robot0_eef_quat_site"])
+    print(obs['robot0_proprio-state'])
+
+    # touch_thumb = env.sim.data.sensor('gripper0_right_touch_thumb')#.data[0]   # scalar
+    # print("touch_thumb", touch_thumb)
+    # touch_index = env.sim.data.sensor('gripper0_right_touch_index').data[0]
+    # touch_pinky = env.sim.data.sensor('gripper0_right_touch_pinky').data[0]
+    # print("touch_index", touch_index)
+    # print("touch_pinky", touch_pinky)
+    
+    # touch_thumb = robot.get_sensor_measurement("gripper0_right_touch_thumb")
+    # touch_index = robot.get_sensor_measurement("gripper0_right_touch_index")
+    # touch_pinky = robot.get_sensor_measurement("gripper0_right_touch_pinky")
+    # print("touch_thumb", touch_thumb, "touch_index", touch_index, "touch_pinky", touch_pinky)
+
+    # print_robot_info.print_robot_collision_geoms(env)
+
+
+    ###### SETUP DISHWASHER RACK ######--------------------------
+    # obs = setup_dishwasher_rack_with_objects(env)
+    # take_pictures_all_racks_and_save(env)
+    print_robot_info.print_robot_controller_and_action_limits(env)
+
+    
+    ###### CLOSE DISHWASHER ######--------------------------
+
+
+
+    ###### OBJECT PLACEMENT SETUP ######--------------------------
+
+
+    ###### NAVIGATE TO DISHWASHER RACK ######
+    # curr_joint_angles = get_current_joint_angles(obs, print_info=False)
+    # action = np.append(curr_joint_angles, [0, 0, 0, 0, 0])
+    # action[8] = -1  # idx 7 is base forward/backward (+ve is forward, -ve is backward)
+    # action[9] = 1  # idx 8 is base sideways (+ve is left, -ve is right)
+    # action[10] = 0.6     # idx 9 is base turn (+ve is CCW, -ve is CW)
+    # # action[11] = 0.3    # idx 10 is vertical column (+ve is up, -ve is down) | 0.4 is pretty fast
+    # simulate_by_time_with_interrupt(env, obs, 1, base_actions=[0.4, 0, 0, 0, 0], close_env=False)
+    # simulate_by_time_with_interrupt(env, obs, 1, base_actions=[-0.4, 0, 0, 0, 0], close_env=False)
+    # simulate_by_time_with_interrupt(env, obs, 1, base_actions=[0, 0, 0, 0, 0], close_env=False)
+    # simulate_by_time_with_interrupt(env, obs, 1, base_actions=[0, 0.4, 0, 0, 0], close_env=False)
+    # simulate_by_time_with_interrupt(env, obs, 1, base_actions=[0, -0.4, 0, 0, 0], close_env=False)
+    # simulate_by_time_with_interrupt(env, obs, 1, base_actions=[0, 0, 0, 0, 0], close_env=False)
+    # simulate_by_time_with_interrupt(env, obs, 1, base_actions=[0, 0, 0.4, 0, 0], close_env=False)
+    # simulate_by_time_with_interrupt(env, obs, 1, base_actions=[0, 0, -0.4, 0, 0], close_env=False)
+    # simulate_by_time_with_interrupt(env, obs, 1, base_actions=[0, 0, 0, 0, 0], close_env=False)
+    # simulate_by_time_with_interrupt(env, obs, 1, base_actions=[0, 0, 0, 0.4, 0], close_env=False)
+    
+
+    obs = turn_base_by_angle(env, obs, angle=-np.pi/2, max_speed=1.5, min_speed=0.4)
+    obs = move_base_by_dist(env, obs, dist=0.15, max_speed=1.0, min_speed=0.4)
+    env.dishwasher.open_mid_rack(env=env, frac=1.0)
+    # simulate_by_time_with_interrupt(env, obs, 1, base_actions=[0, 0, 0, -0.8, 0], close_env=False)
+    # simulate_by_time_with_interrupt(env, obs, 100, base_actions=[0, 0, 0, 0, 0], close_env=True)
+    # exit(0)
+
+    ### Open dishwasher ###--------------------------
+
+
+
+    ### Spawn object between gripper ###--------------------------
+    make_scene_static(env)
+    
+    OBJECT_TYPE = "small_plate"
+    # get current end-effector position
+    ee_pos = obs['robot0_eef_pos']
+    ee_quat = obs['robot0_eef_quat'] # xyzw
+    print("ee_quat", ee_quat)
+    # ee_quat_scipy = np.roll(ee_quat, -1)   # convert wxyz to xyzw 
+    ee_R = R.from_quat(ee_quat).as_matrix()
+    
+    # gripper0_right_grip_site_cylinder
+
+    # set pose in world frame???
+    pose = np.eye(4)
+    pose[0:3, 3] = ee_pos + np.array([0, 0, 0])
+    pose[0:3, 3] = pose[0:3, 3] + ee_R @ np.array([0, 0, 0.04]).T   # add offset from middle of site
+    pose[0:3, :3] = ee_R
+    print("POSE", pose, pose.shape)
+    theta = np.deg2rad(90)
+    R_matrix = rot_x(theta)
+
+    pose[:3, :3] = pose[:3, :3] @ R_matrix
+    
+    # np.array([[1, 0, 0, 1.0],
+    #                 [0, 1, 0, -1.0],
+    #                 [0, 0, 1, 1.0],
+    #                 [0, 0, 0, 1]])
+    
+    def spawn_object(env, body_id, body_name, pose):
+        """
+        'small_plate_1_place_pos', 'small_plate_1_place_quat', 
+        'small_plate_1_place_to_robot0_eef_pos', 'small_plate_1_place_to_robot0_eef_quat'
+        """
+        # Assumes the object type is already existing in the mujoco environment
+        # Unhide the object
+        if pose.shape == (4,4):
+            obj_pos = pose[0:3,3]
+            obj_R = pose[0:3,:3]
+            obj_R_scipy = R.from_matrix(obj_R)
+            obj_quat = obj_R_scipy.as_quat()
+            obj_quat = np.roll(obj_quat, 1)  # convert xyzw to wxyz
+            print("obj_pos", obj_pos, " | obj_quat", obj_quat)
+        else:
+            obj_pos = pose[:3]
+            obj_quat = pose[3:]
+
+        # object has free joint - use it to set pose
+        # print_robot_info.print_available_joints(env)
+        joint_name = get_free_joint_name(env, body_name=body_name)
+        # print("free joint name", joint_name)
+        assert joint_name is not None, 'joint name for spawned object cannot be None'
+        # assert obj_pos.shape == (3,) and obj_quat.shape == (4,), f'obj_pos shape is {obj_pos.shape}, and obj_quat shape is {obj_quat.shape}'
         
-        # print("csv dataset", env.df.head())
-        latest_sample_id = int(env.df['sample_id'].max())
-        env.curr_sample_id = latest_sample_id + 1
-
-        env.dataset_folder = f"sample_{env.curr_sample_id}/"
-        env.dataset_folder_full = f'{env.dataset_root_path}{env.dataset_folder}'
-        env.json_path_full = f'{env.dataset_root_path}{env.dataset_folder}sample_{env.curr_sample_id}.json'
-        # print("env.json_path", env.json_path_full)
-        logger.info(f"dataset_folder {env.dataset_folder}")
-        
-        env.json_template = {
-            "image": "",
-            "depth": "",
-            "mask": "",
-            "cam_intrinsics": {},
-            "T_world_cam": {"trans": [], "quat": [] },
-            "T_cam_rack": {"trans": [], "quat": [] },
-            "gravity_vector": [],
-        }
-
-        # create folder if doesn't exist
-        os.makedirs(env.dataset_folder_full, exist_ok=True)
-
-        ep_meta = env.get_ep_meta()
-        lang = ep_meta.get("lang", None)
-        print(colored(f"Instruction: {lang}", "green"))
-        
-        env.dishwasher.bottom_rack_setup = True
-
-        if render:
-            # ID = 2 always corresponds to agentview
-            env.render()
-
-        zero_action = np.zeros(env.action_dim)
-        for _ in range(1):
-            # do a dummy step thru base env to initalize things, but don't record the step
-            env.step(zero_action)
-        
-        robot_model = env.robots[0].robot_model
-        print("robot_model", robot_model)
-        print("robot", env.robots[0])
-        print("EE POSE", env.robots[0].recent_ee_pose)
-
-        # # Set active robot
-        #     active_robot = env.robots[device.active_robot]
-        #     active_arm = device.active_arm
-        
-        # print("Available bodies:")
-        # for i, body_name in enumerate(env.sim.model.body_names):
-        #     print(f"  [{i}] {body_name}")
-
-        # env.dishwasher.get_bot_rack_pose(env)
-        print("Opening bottom rack")
-        env.dishwasher.open_bot_rack(env=env, frac=1.0)
-        
-        # print("Placing bottom rack objects-----------------")
-        # env.sim.model.opt.gravity[:] = [0, 0, 0]
-        # env.sim.model.opt.density = 0
-        # env.sim.model.opt.viscosity = 0
-        # env.sim.forward()
-
-        # print("Setting gravity to 0")
-        # BOT_RACK_OBJECT_GROUPS = ["medium_plate"]
-        # set_object_downward_velocity(env, downward_velocity=-0.3, objects=BOT_RACK_OBJECT_GROUPS)
-        # set_object_downward_velocity(env, downward_velocity=0, objects=["small_plate", "cup", "mug", "spoon", "fork"])
-        # # hide_object(env, 3, objects=["small_plate", "cup", "mug", "spoon", "fork"])
-        # print("Let bottom rack objects settle")
-        # top_rack_body_names = get_body_name_from_object_group(env, BOT_RACK_OBJECT_GROUPS)
-        # simulate_until_settle(env, BOT_RACK_OBJECT_GROUPS, top_rack_body_names, 10)
-
-
-        # print("Placing middle rack objects-----------------")
-        # print("Opening middle rack")
-        # MID_RACK_OBJECT_GROUPS = ["glass_cup", "small_cup", "mug"]
-        # env.dishwasher.open_mid_rack(env=env, frac=1.0)
-        # # hide_object(env, -3, objects=["small_plate", "cup", "mug", "spoon", "fork"])
-        # set_object_downward_velocity(env, downward_velocity=-0.3, objects=MID_RACK_OBJECT_GROUPS)
-        # print("Let middle rack objects settle")
-        # mid_rack_body_names = get_body_name_from_object_group(env, MID_RACK_OBJECT_GROUPS)
-        # print("mid_rack_body_names", mid_rack_body_names)
-        # simulate_until_settle(env, MID_RACK_OBJECT_GROUPS, mid_rack_body_names, 15)
-        
-        # MID_RACK_OBJECT_GROUPS = ["small_plate"]
-        # set_object_downward_velocity(env, downward_velocity=-0.6, objects=MID_RACK_OBJECT_GROUPS)
-        # mid_rack_body_names = get_body_name_from_object_group(env, MID_RACK_OBJECT_GROUPS)
-        # print("mid_rack_body_names (glass_cup)", mid_rack_body_names)
-        # simulate_until_settle_by_step(env, MID_RACK_OBJECT_GROUPS, top_rack_body_names, step_limit=4)
-        # set_object_downward_velocity(env, downward_velocity=-0.3, objects=MID_RACK_OBJECT_GROUPS)
-        # simulate_until_settle(env, MID_RACK_OBJECT_GROUPS, mid_rack_body_names, 13)
-        # simulate_by_time(env, step_limit=8)
-
-        # # need a failsafe to remove any objects that are stuck and will obstruct the top rack from opening
-        # # can do push pull on the middle rack to settle the objects
-        # MID_RACK_OBJECT_GROUPS = ["glass_cup", "small_cup", "mug", "small_plate"]
-        # remove_object_outside_mid_rack(env, MID_RACK_OBJECT_GROUPS)
-        
-        # env.dishwasher.move_mid_rack_force(env, duration=0.3, force_magnitude=4.0, max_fr=60)
-        # env.dishwasher.move_mid_rack_force(env, duration=0.3, force_magnitude=-4.0, max_fr=60)
-
-        # print("Placing top rack objects-----------------")
-        # print("Opening top rack")
-        # TOP_RACK_OBJECT_GROUPS = ["spoon", "fork"]
-        # env.dishwasher.open_top_rack(env=env, frac=1.0)
-        # set_object_downward_velocity(env, downward_velocity=-3.0, objects=TOP_RACK_OBJECT_GROUPS)
-        # print("Let top rack objects settle")
-        # top_rack_body_names = get_body_name_from_object_group(env, TOP_RACK_OBJECT_GROUPS)
-        # simulate_until_settle_by_step(env, TOP_RACK_OBJECT_GROUPS, top_rack_body_names, step_limit=5)
-        # set_object_downward_velocity(env, downward_velocity=-0.4, objects=TOP_RACK_OBJECT_GROUPS)
-        # simulate_until_settle(env, TOP_RACK_OBJECT_GROUPS, top_rack_body_names, step_limit=6)
-        ## set_object_downward_velocity(env, downward_velocity=0, objects=TOP_RACK_OBJECT_GROUPS)
-
-        # print("original gravity type", type(original_gravity))
-        env.sim.model.opt.gravity[:] = original_gravity/5
-        env.sim.model.opt.density = original_density
-        env.sim.model.opt.viscosity = original_viscosity
+        # Note, when setting like this, use scalar-first order
+        env.sim.data.set_joint_qpos(joint_name, np.concatenate([np.array(obj_pos), np.array(obj_quat)]))
         env.sim.forward()
 
-        sim_start_t = time.time()
-        step_count = 0
-        while True:
-            start = time.time()
-            # Run environment step
-            obs, _, _, _ = env.step(zero_action)
-            # if render:
-            #     env.render()
+    body_name = "small_plate_1_place_main"
+    body_id = env.sim.model.body_name2id(body_name)
+    spawn_object(env, body_id, "small_plate_1_place", pose)
 
-            if max_fr is not None:
-                elapsed = time.time() - start
-                diff = 1 / max_fr - elapsed
-                if diff > 0:
-                    time.sleep(diff)
+    # rotate_object(env, obs, "small_plate_1_place")
 
-            if step_count > 5:
-                break
-            step_count += 1
+    obs = simulate_by_time_with_interrupt(env, obs, 200, close_env=False)
 
-        env.sim.model.opt.gravity[:] = original_gravity
+    ### Grasp object ###--------------------------
+    
+    obs = close_gripper(env, obs, 0.097)
 
-        print("total initialization time of tableware in rack", (time.time() - total_elapsed_t))
-        logger.info(f'total initialization time of tableware in rack {(time.time() - total_elapsed_t):.2f}')
+    make_scene_dynamic(env, original_gravity, original_density, original_viscosity)
+    
 
-        # # Take pictures of mid rack
-        # print("Taking pictures of middle rack")
-        # env.dishwasher.move_top_rack_force(env, duration=0.7, force_magnitude=6.0, max_fr=60)
-        # env.dishwasher.move_mid_rack_force(env, duration=0.7, force_magnitude=-6.0, max_fr=60)
-        # env.dishwasher.move_mid_rack_force(env, duration=0.3, force_magnitude=2.5, max_fr=60)
-        # simulate_by_time(env, step_limit=10)
-        # save_object_poses(env, MID_RACK_OBJECT_GROUPS, 'mid')
+    # simulate_by_time_with_interrupt(env, obs, 200)
+    # exit(0)
 
-        # # Take pictures of bot rack
-        # print("Taking pictures of bottom rack")
-        # env.dishwasher.move_mid_rack_force(env, duration=0.7, force_magnitude=6.0, max_fr=60)
-        # env.dishwasher.move_bot_rack_force(env, duration=0.7, force_magnitude=-6.0, max_fr=60)
-        # env.dishwasher.move_bot_rack_force(env, duration=0.3, force_magnitude=2.5, max_fr=60)
-        # simulate_by_time(env, step_limit=10)
-        # save_object_poses(env, BOT_RACK_OBJECT_GROUPS, 'bot')
+    ### Take RGB-D picture(s) of dishwasher rack ###--------------------------
 
-        # save dataframe
-        # env.df.to_csv(env.dataset_csv_path, index=False)
+    # Left_Camera_Key = 'robot0_agentview_left'
+    # Right_Camera_Key = 'robot0_agentview_right'
 
-        # save json dataset
-        # print(env.json_data)
-        # with open(env.json_path_full, 'w', encoding='utf-8') as f:
-        #     json.dump(env.json_data, f, indent=4)
-        
-        logger.info(f'iteration {k} total elapsed time {(time.time() - total_elapsed_t):.2f}')
+    # temp_c = 0
+    # start = time.time()
+    # # Build point cloud/voxel grid of rack
+    # obs, _, _, info = env.step(DEFAULT_Q_ANGLES)
+    # h, w = 480, 480
+    # img_left = np.flipud(obs[f"{Left_Camera_Key}_image"])
+    # depth_left = np.flipud(obs[f"{Left_Camera_Key}_depth"]) # depth normalized to [0, 1]
+    # real_depth_left = get_real_depth_map(env.sim, depth_left) # real depth in metres
+    # # real_depth = real_depth[..., np.newaxis]  # (H, W, 1)
 
-        # continue running simulation
-        print("Continuing simulation, Press (Ctrl+C) to stop early")
-        sim_start_t = time.time()
-        action = np.zeros(env.action_dim)
-        # action[0] = 0.2 # idx 0 is robot arm forward (+ve is forward, -ve is backward)
-        # action[1] = 0.2 # idx 1 is robot arm sideways (+ve is left, -ve is right)
-        # action[6] = 1   # idx 6 is gripper (+ve is close, -ve is open)
+    # img_right = np.flipud(obs[f"{Right_Camera_Key}_image"])
+    # depth_right = np.flipud(obs[f"{Right_Camera_Key}_depth"]) # depth normalized to [0, 1]
+    # real_depth_right = get_real_depth_map(env.sim, depth_right) # real depth in metres
 
-        # action[7] = -1  # idx 7 is base forward/backward (+ve is forward, -ve is backward)
-        # action[8] = 1  # idx 8 is base sideways (+ve is left, -ve is right)
-        # action[9] = 0.6     # idx 9 is base turn (+ve is CCW, -ve is CW)
-        # action[10] = 0.3    # idx 10 is vertical column (+ve is up, -ve is down) | 0.4 is pretty fast
+    # print("depth_left dtype:", real_depth_left.dtype)
+    # print("depth_left min/max:", real_depth_left.min(), real_depth_left.max())
+    # print("depth_left shape:", real_depth_left.shape)
+    # print("depth_right dtype:", real_depth_right.dtype)
+    # print("depth_right min/max:", real_depth_right.min(), real_depth_right.max())
 
-        # action = np.array([0,0,0,
-        #                    0,   # torso lift/vertical column
-        #                    0, 0, 0.1,   # translation delta (x, y, z)
-        #            0, 0, 0,     # rotation delta (roll, pitch, yaw)
-        #            -1])         # gripper: -1 = open, +1 = close
-        
-        # for robot in env.robots:
-        #     print("Robot:", robot.name)
-        #     print("  action_dim:", robot.action_dim)
-            
-        #     # Safely inspect the composite controller
-        #     cc = robot.composite_controller
-        #     print("  CompositeController type:", type(cc).__name__)
-            
-        #     # Check action limits shape (tells you total dim)
-        #     print("  action_limits shape:", cc.action_limits[0].shape)
-            
-        #     # Iterate part controllers safely
-        #     if hasattr(cc, 'part_controllers'):
-        #         for part_name, controller in cc.part_controllers.items():
-        #             dim = getattr(controller, 'control_dim', 
-        #                 getattr(controller, 'action_dim',
-        #                 getattr(controller, 'output_max', None)))
-        #             print(f"  [{part_name}] type: {type(controller).__name__}, control_dim: {dim}")
-        """
-        Robot: PandaOmron
-        action_dim: 11
-        CompositeController type: CompositeController
-        action_limits shape: (11,)
-        [right] type: OperationalSpaceController, control_dim: 6
-        [right_gripper] type: SimpleGripController, control_dim: 3
-        [base] type: MobileBaseJointVelocityController, control_dim: 3
-        [torso] type: JointPositionController, control_dim: 1
-        """
+    # extent = env.sim.model.stat.extent
+    # far = env.sim.model.vis.map.zfar * extent
+    # near = env.sim.model.vis.map.znear * extent
+    # print("extent", extent, "far", far, "near", near)
+    # # extent 16.61704729265421 far 830.8523646327105 near 0.016617048081921604
 
-        Left_Camera_Key = 'robot0_agentview_left'
-        Right_Camera_Key = 'robot0_agentview_right'
+    # # Get camera matrices
+    # K_left = get_camera_intrinsic_matrix(env.sim, Left_Camera_Key, h, w)
+    # E_left = get_camera_extrinsic_matrix(env.sim, Left_Camera_Key)
+    # K_right = get_camera_intrinsic_matrix(env.sim, Right_Camera_Key, h, w)
+    # E_right = get_camera_extrinsic_matrix(env.sim, Right_Camera_Key)
+    # print("E left", E_left)
+    # print("E E_right", E_right)
 
-        temp_c = 0
-        try:
-            while True:
-                start = time.time()
-                # Run environment step
-                obs, _, _, info = env.step(action)
-                if temp_c == 1:
-                    h, w = 480, 480
-                    img_left = np.flipud(obs[f"{Left_Camera_Key}_image"])
-                    depth_left = np.flipud(obs[f"{Left_Camera_Key}_depth"]) # depth normalized to [0, 1]
-                    real_depth_left = get_real_depth_map(env.sim, depth_left) # real depth in metres
-                    # real_depth = real_depth[..., np.newaxis]  # (H, W, 1)
+    # pos_left  = -E_left[:3, :3].T  @ E_left[:3, 3]
+    # pos_right = -E_right[:3, :3].T @ E_right[:3, 3]
 
-                    img_right = np.flipud(obs[f"{Right_Camera_Key}_image"])
-                    depth_right = np.flipud(obs[f"{Right_Camera_Key}_depth"]) # depth normalized to [0, 1]
-                    real_depth_right = get_real_depth_map(env.sim, depth_right) # real depth in metres
+    # print("Left camera world position: ", pos_left)
+    # print("Right camera world position:", pos_right)
+    # print("Distance between cameras:", np.linalg.norm(pos_left - pos_right))
 
-                    print("depth_left dtype:", real_depth_left.dtype)
-                    print("depth_left min/max:", real_depth_left.min(), real_depth_left.max())
-                    print("depth_left shape:", real_depth_left.shape)
+    # color_raw_L = o3d.geometry.Image(np.ascontiguousarray(img_left))
+    # depth_raw_L = o3d.geometry.Image(np.ascontiguousarray(real_depth_left))
+    # color_raw_R = o3d.geometry.Image(np.ascontiguousarray(img_right))
+    # depth_raw_R = o3d.geometry.Image(np.ascontiguousarray(real_depth_right))
 
-                    print("depth_right dtype:", real_depth_right.dtype)
-                    print("depth_right min/max:", real_depth_right.min(), real_depth_right.max())
+    # fx, fy = K_left[0,0], K_left[1,1]
+    # cx, cy = K_left[0,2], K_left[1,2]
+    # o3d_intrinsics = o3d.camera.PinholeCameraIntrinsic(w, h, fx, fy, cx, cy)
 
-                    # 2. Generate a grid of all pixel coordinates
-                    xs = np.arange(w)
-                    ys = np.arange(h)
-                    grid_x, grid_y = np.meshgrid(xs, ys)          # both (H, W)
-                    pixels = np.stack([grid_y, grid_x], axis=-1)   # (H, W, 2) as [row, col]
+    # combined_pcd = combine_rgbd_to_pointcloud(
+    #     color1=img_left, depth1=real_depth_left, color2=img_right, depth2=real_depth_right,
+    #     intrinsic=o3d_intrinsics, T_cam1_world=np.linalg.inv(E_left), T_cam2_world=np.linalg.inv(E_right)
+    # )
 
-                    # Get camera matrices
-                    K_left = get_camera_intrinsic_matrix(env.sim, Left_Camera_Key, h, w)
-                    E_left = get_camera_extrinsic_matrix(env.sim, Left_Camera_Key)
-                    K_right = get_camera_intrinsic_matrix(env.sim, Right_Camera_Key, h, w)
-                    E_right = get_camera_extrinsic_matrix(env.sim, Right_Camera_Key)
+    # combined_pcd = combined_pcd.voxel_down_sample(voxel_size=0.01)       # downsample
+    # combined_pcd, _ = combined_pcd.remove_statistical_outlier(nb_neighbors=20, std_ratio=2.0)
+    # # o3d.visualization.draw_geometries([combined_pcd])
 
-                    print("E left", E_left)
-                    print("E E_right", E_right)
-                    pos_left  = -E_left[:3, :3].T  @ E_left[:3, 3]
-                    pos_right = -E_right[:3, :3].T @ E_right[:3, 3]
+    # voxel_size = 0.01
+    # voxel_grid = o3d.geometry.VoxelGrid.create_from_point_cloud(combined_pcd, voxel_size=voxel_size)
+    # # o3d.visualization.draw_geometries([voxel_grid])
 
-                    print("Left camera world position: ", pos_left)
-                    print("Right camera world position:", pos_right)
-                    print("Distance between cameras:", np.linalg.norm(pos_left - pos_right))
 
-                    # print("real depth shape", (real_depth[np.newaxis])[:-3].shape)
-                    # print("pixels shape", (pixels[np.newaxis])[:-1].shape)
+    ### Predict placement pose ###--------------------------
 
-                    color_raw_L = o3d.geometry.Image(np.ascontiguousarray(img_left))
-                    depth_raw_L = o3d.geometry.Image(np.ascontiguousarray(real_depth_left))
-                    color_raw_R = o3d.geometry.Image(np.ascontiguousarray(img_right))
-                    depth_raw_R = o3d.geometry.Image(np.ascontiguousarray(real_depth_right))
+    # SAVE POINT CLOUD
+    # np.save("", combined_pcd)
 
-                    fx, fy = K_left[0,0], K_left[1,1]
-                    cx, cy = K_left[0,2], K_left[1,2]
-                    o3d_intrinsics = o3d.camera.PinholeCameraIntrinsic(w, h, fx, fy, cx, cy)
+    # run algorithm
 
-                    combined_pcd = combine_rgbd_to_pointcloud(
-                        color1=img_left, depth1=real_depth_left, color2=img_right, depth2=real_depth_right,
-                        intrinsic=o3d_intrinsics, T_cam1_world=np.linalg.inv(E_left), T_cam2_world=np.linalg.inv(E_right)
-                    )
+    # OUTPUT AFTER IS GOAL POSE OF END-EFFECTOR AS A HOMOGENEOUS MATRIX
 
-                    combined_pcd = combined_pcd.voxel_down_sample(voxel_size=0.01)       # downsample
-                    combined_pcd, _ = combined_pcd.remove_statistical_outlier(nb_neighbors=20, std_ratio=2.0)
-                    o3d.visualization.draw_geometries([combined_pcd])
+    # "trans": [
+    #     1.812968508686903,
+    #     -1.5750248828044233,
+    #     0.633248405500425
+    # ],
+    # "rot": [
+    #     0.7414460615737408,
+    #     -0.6649185063245976,
+    #     0.06794767573094748,
+    #     0.05936523466320093
+    # ] # wxyz format
+    test_pos = [
+        1.8217169046401978,
+        -1.5758122205734253,
+        0.633+0.1
+    ]
+    test_ee_quat = [0, 0, 0, 0.707] # xyzw , may need a rotation around z-axis
 
-                    # color_raw = o3d.geometry.Image(np.ascontiguousarray(img))
-                    # depth_raw = o3d.geometry.Image(np.ascontiguousarray(real_depth))
-                    # rgbd_image = o3d.geometry.RGBDImage.create_from_color_and_depth(
-                    #     color_raw, depth_raw, convert_rgb_to_intensity=False)
-                    # print(rgbd_image)
-                    # # plt.subplot(1, 2, 1)
-                    # # plt.title('Redwood grayscale image')
-                    # # plt.imshow(rgbd_image.color)
-                    # # plt.subplot(1, 2, 2)
-                    # # plt.title('Redwood depth image')
-                    # # plt.imshow(rgbd_image.depth)
-                    # # plt.show()
-                    # fx, fy = K[0,0], K[1,1]
-                    # cx, cy = K[0,2], K[1,2]
-                    # o3d_intrinsics = o3d.camera.PinholeCameraIntrinsic(w, h, fx, fy, cx, cy)
+    ### Calculate trajectory from current state to placement state ###--------------------------
+    joint_angles = get_current_joint_angles(obs, print_info=True)
+    
+    ## Two finger side is on y axis
+    q_start = joint_angles
+    eef_pos = env.sim.data.site_xpos[env.sim.model.site_name2id(robot_config["end_effector_sites"][0])]
+    site_id = env.sim.model.site_name2id(robot_config["end_effector_sites"][0])
+    xmat = env.sim.data.site_xmat[site_id].reshape(3, 3)
+    ee_quat = robosuite.utils.transform_utils.mat2quat(xmat)  # returns xyzw
+    ee_quat = np.roll(ee_quat, 1) # convert xyzw to wxyz
+    # ee_pos = obs['robot0_eef_pos']
+    # ee_quat = obs['robot0_eef_quat']
+    # ee_quat = np.roll(ee_quat, 1)   # convert xyzw to wxyz
+    goal_pos = test_pos
+    goal_quat = ee_quat
 
-                    # pcd = o3d.geometry.PointCloud.create_from_rgbd_image(
-                    #     rgbd_image,
-                    #     o3d_intrinsics)
-                    # # Flip it, otherwise the pointcloud will be upside down
-                    # pcd.transform([[1, 0, 0, 0], [0, -1, 0, 0], [0, 0, -1, 0], [0, 0, 0, 1]])
-                    # o3d.visualization.draw_geometries([pcd])
+    # site_id = env.sim.model.site_name2id(robot_config["end_effector_sites"][0])
+    # xmat = env.sim.data.site_xmat[site_id].reshape(3, 3)
+    # site_quat = robosuite.utils.transform_utils.mat2quat(xmat)
+    # print("EEF site quat at home pose (wxyz):", site_quat)
 
-                    # # Unproject to world-frame point cloud
-                    # points_world = transform_from_pixels_to_world(pixels[np.newaxis], real_depth[np.newaxis], E)  # (H*W, 3)
-                    # print("POINTS WORLD", points_world.shape)
-                temp_c += 1
+    print("START INFO", ee_pos, ee_quat)
+    print("GOAL INFO", goal_pos, goal_quat)
+    goal_pose_posquat = np.concatenate((goal_pos, goal_quat))
 
-                # ee_pos = obs["robot0_eef_pos"]
-                # print("ee_pos", ee_pos)
-                if render:
-                    env.render()
+    q_goal = solve_goal_q_with_ik(env, robot, robot_config, ik_solver, goal_pos, goal_pose_posquat)
+    print("JOINT ANGLE START AND END\n", q_start, "\n", q_goal)
+    # q_goal[-1] = q_start[-1]
 
-                if max_fr is not None:
-                    elapsed = time.time() - start
-                    diff = 1 / max_fr - elapsed
-                    if diff > 0:
-                        time.sleep(diff)
+    # obs = visualize_goal_position_test(env, q_goal)
+    # obs = simulate_by_time_with_interrupt(env, obs, 20, close_env=False)
+    # # print_robot_info.print_robot_geoms()
+    
+    # reset robot position if visualize_goal_position_test or solve_goal_q_with_ik is run
+    q_start_copy = q_start.copy()
+    env.sim.data.qpos[env.robots[0]._ref_joint_pos_indexes] = q_start_copy   # Reset joint positions
+    env.sim.forward()
 
-                if time.time() - sim_start_t > 200:
-                    break
-        except KeyboardInterrupt:
-            print("Interrupted (Ctrl+C)")
-        finally:
-            # cleanup for end
-            print("Closing environment")
-            
-            env.close()
-            
-        # env.close()
+    inter_path = find_trajectory(q_start, q_goal, joint_limits, algorithm="RRTStar",
+                    traj_length=35)
+
+    SETTLE_STEPS = 20
+    inter_path = list(inter_path) + [inter_path[-1]] * SETTLE_STEPS
+
+    # move robot arm
+    for waypoint in inter_path:
+        # robot_action = [q1, q2, q3, q4, q5, q6, q7, gripper]
+        # For the gripper: -1 is closed, 1 is open (standard robosuite)
+        action = np.append(list(waypoint), [0, 0, 0, 0, 0])
+        obs, _, _, _ = env.step(action)
+        #     env.render()
+    
+
+    ### Place object ###
+
+    obs = open_gripper(env, obs, -1)
+
+    ### Reset end effector (with reverse trajectory) ### --------------------------
+
+    # inter_path = inter_path[::-1, :] # reverse along axis 0 (time dimension)
+    # # move robot arm
+    # for waypoint in inter_path:
+    #     # robot_action = [q1, q2, q3, q4, q5, q6, q7, gripper]
+    #     # For the gripper: -1 is closed, 1 is open (standard robosuite)
+    #     action = np.append(list(waypoint), [0.0, 0, 0, 0, 0])
+    #     obs, _, _, _ = env.step(action)
+    #     #     env.render()
+
+    
+    ### Continue simulation until manual stop ### --------------------------
+    obs = simulate_by_time_with_interrupt(env, obs, 200)
+    # env.close()
+
+"""
+Geoms for robot:
+ - mobilebase0_g0_col (ID: 4)
+ - mobilebase0_fixed_support (ID: 5)
+ - mobilebase0_g1_col (ID: 6)
+ - mobilebase0_support (ID: 7)
+ - robot0_g0_vis (ID: 8)
+ - robot0_g1_vis (ID: 9)
+ - robot0_g2_vis (ID: 10)
+ - robot0_g3_vis (ID: 11)
+ - robot0_g4_vis (ID: 12)
+ - robot0_g5_vis (ID: 13)
+ - robot0_g6_vis (ID: 14)
+ - robot0_g7_vis (ID: 15)
+ - robot0_g8_vis (ID: 16)
+ - robot0_g9_vis (ID: 17)
+ - robot0_g10_vis (ID: 18)
+ - robot0_g11_vis (ID: 19)
+ - robot0_link0_collision (ID: 20)
+ - robot0_g12_vis (ID: 21)
+ - robot0_link1_collision (ID: 22)
+ - robot0_g13_vis (ID: 23)
+ - robot0_link2_collision (ID: 24)
+ - robot0_g14_vis (ID: 25)
+ - robot0_g15_vis (ID: 26)
+ - robot0_g16_vis (ID: 27)
+ - robot0_g17_vis (ID: 28)
+ - robot0_link3_collision (ID: 29)
+ - robot0_g18_vis (ID: 30)
+ - robot0_g19_vis (ID: 31)
+ - robot0_g20_vis (ID: 32)
+ - robot0_g21_vis (ID: 33)
+ - robot0_link4_collision (ID: 34)
+ - robot0_g22_vis (ID: 35)
+ - robot0_g23_vis (ID: 36)
+ - robot0_g24_vis (ID: 37)
+ - robot0_link5_collision (ID: 38)
+ - robot0_g25_vis (ID: 39)
+ - robot0_g26_vis (ID: 40)
+ - robot0_g27_vis (ID: 41)
+ - robot0_g28_vis (ID: 42)
+ - robot0_g29_vis (ID: 43)
+ - robot0_g30_vis (ID: 44)
+ - robot0_g31_vis (ID: 45)
+ - robot0_g32_vis (ID: 46)
+ - robot0_g33_vis (ID: 47)
+ - robot0_g34_vis (ID: 48)
+ - robot0_g35_vis (ID: 49)
+ - robot0_g36_vis (ID: 50)
+ - robot0_g37_vis (ID: 51)
+ - robot0_g38_vis (ID: 52)
+ - robot0_g39_vis (ID: 53)
+ - robot0_g40_vis (ID: 54)
+ - robot0_g41_vis (ID: 55)
+ - robot0_link6_collision (ID: 56)
+ - robot0_g42_vis (ID: 57)
+ - robot0_g43_vis (ID: 58)
+ - robot0_g44_vis (ID: 59)
+ - robot0_g45_vis (ID: 60)
+ - robot0_g46_vis (ID: 61)
+ - robot0_g47_vis (ID: 62)
+ - robot0_g48_vis (ID: 63)
+ - robot0_g49_vis (ID: 64)
+ - robot0_link7_collision (ID: 65)
+ - mobilebase0_g2_col (ID: 87)
+ - mobilebase0_camera_support (ID: 88)
+ - mobilebase0_g0_vis (ID: 89)
+ - mobilebase0_g1_vis (ID: 90)
+ - mobilebase0_g2_vis (ID: 91)
+ - mobilebase0_g3_vis (ID: 92)
+ - mobilebase0_g4_vis (ID: 93)
+ - mobilebase0_g5_vis (ID: 94)
+ - mobilebase0_g6_vis (ID: 95)
+ - mobilebase0_g7_vis (ID: 96)
+ - mobilebase0_pedestal_feet_col (ID: 97)
+ """
