@@ -63,18 +63,25 @@ CAM_CONFIGS = dict(
             parent_body="mobilebase0_support",
         ),
         robot0_agentview_left=dict(
-            pos=[-0.5, 0.35, 1.05],
-            quat=[0.55623853, 0.29935253, -0.37678665, -0.6775092],
+            pos=[-0.35, 0.35, 1.05], # first axis is forward/back (+ve is more forwards)
+            # quat=[0.55623853, 0.29935253, -0.37678665, -0.6775092], # wxyz??
+            quat=[0.5667605965458908, 0.23184006516687378, -0.33751662167457247, -0.7149231710329085], # wxyz??
             camera_attribs=dict(fovy="60"),
             parent_body="mobilebase0_support",
         ),
         robot0_agentview_right=dict(
-            pos=[-0.5, -0.35, 1.05],
+            pos=[-0.35, -0.35, 1.05], # first axis is forward/back (+ve is more forwards)
+            # quat=[
+            #     0.6775091886520386,
+            #     0.3767866790294647,
+            #     -0.2993525564670563,
+            #     -0.55623859167099,
+            # ], # wxyz order
             quat=[
-                0.6775091886520386,
-                0.3767866790294647,
-                -0.2993525564670563,
-                -0.55623859167099,
+                0.7334374415643078,
+                0.31847890710375604,
+                -0.23188829145773285,
+                -0.5539571511646124,
             ],
             camera_attribs=dict(fovy="60"),
             parent_body="mobilebase0_support",
